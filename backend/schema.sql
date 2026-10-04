@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS customers (
     name VARCHAR(150) NOT NULL,
     phone VARCHAR(20),
     udhaar_balance NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
-    created_at TIMESTAMP WITH TIMEZONE DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 5. Bills / Sales Transactions Table
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS bills (
     udhaar_amount NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
     payment_mode VARCHAR(50) DEFAULT 'CASH',
     status VARCHAR(50) DEFAULT 'COMPLETED',
-    created_at TIMESTAMP WITH TIMEZONE DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 6. Bill Items Table
@@ -121,6 +121,6 @@ CREATE TABLE IF NOT EXISTS udhaar_logs (
     amount NUMERIC(10, 2) NOT NULL,
     balance_after NUMERIC(10, 2) NOT NULL,
     notes TEXT,
-    created_at TIMESTAMP WITH TIMEZONE DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

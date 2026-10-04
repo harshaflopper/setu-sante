@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import CameraScanner from './CameraScanner';
 import VoiceRecorder from './VoiceRecorder';
-import { Camera, Sparkles, CheckCircle2, PackagePlus, RefreshCw, AlertTriangle, Check, BookOpen } from 'lucide-react';
+import NewspaperBanner from './NewspaperBanner';
+import { Camera, Sparkles, CheckCircle2, PackagePlus, RefreshCw, AlertTriangle, Check, BookOpen, Newspaper } from 'lucide-react';
 
 export default function AddInventoryWindow({
   videoRef,
@@ -23,20 +24,45 @@ export default function AddInventoryWindow({
   handleSaveConfirmedProduct,
   isSubmitting,
   successToast,
-  onOpenSalesModal
+  onOpenSalesModal,
+  newspaperData,
+  onOpenNewspaperModal,
+  speakAIVoicePrompt
 }) {
   return (
     <div className="flex flex-col gap-4 animate-in fade-in">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-emerald-800 to-emerald-950 text-white p-4 rounded-2xl border border-emerald-700 shadow-md flex flex-col gap-1">
-        <div className="flex items-center gap-2 font-heading font-extrabold text-base">
-          <PackagePlus className="w-5 h-5 text-emerald-400" />
-          <span>Add Inventory & Scan Stock</span>
+      <div className="bg-blue-900 text-white p-4 rounded-2xl border border-blue-800 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2 font-heading font-extrabold text-base">
+            <PackagePlus className="w-5 h-5 text-blue-200" />
+            <span>Add Inventory & Scan Stock</span>
+          </div>
+          <p className="text-xs text-blue-100 font-medium">
+            Point camera at product to automatically detect name, printed MRP, and add or update shop inventory.
+          </p>
         </div>
-        <p className="text-xs text-emerald-200 font-medium">
-          Point camera at product to automatically detect name, printed MRP, and add or update shop inventory.
-        </p>
+
+        {onOpenNewspaperModal && (
+          <button
+            type="button"
+            onClick={onOpenNewspaperModal}
+            className="w-full sm:w-auto px-3.5 py-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shrink-0"
+          >
+            <Newspaper className="w-4 h-4 text-amber-950" />
+            <span>दुकान समाचार</span>
+          </button>
+        )}
       </div>
+
+      {/* Local Indian Newspaper Banner */}
+      {newspaperData && (
+        <NewspaperBanner
+          newspaperData={newspaperData}
+          onOpenNewspaperModal={onOpenNewspaperModal}
+          speakAIVoicePrompt={speakAIVoicePrompt}
+        />
+      )}
 
       {/* Quick Action Selection Pills */}
       <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-extrabold gap-1">
