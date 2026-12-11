@@ -44,9 +44,17 @@ export function KhataTab({ shop, version, onChanged }) {
     setBusy(true);
     try {
       for (const a of plan.actions) {
-        const who = a.chosen ? { customer_id: a.chosen.id } : { name: a.name };
-        if (a.kind === 'phone' && a.chosen) await api('khata/customer', { method: 'POST', body: { shop_id: shop.id, customer_id: a.chosen.id, phone: a.phone } });
-        else await api('khata', { method: 'POST', body: { shop_id: shop.id, ...who, phone: a.phone || undefined, amount: a.amount, kind: a.kind } });
+        // a second "Guru" is written as "Guru (bus stand)" so the two never mix
+        const who = a.chosen ? { customer_id: a.chosen.id } : { name: a.note ? `${a.name} (${a.note})` : a.name };
+        const extra = {};
+        if (a.chosen && a.note && a.note !== a.chosen.note) extra.note = a.note;
+        if (a.promise) extra.promise_on = a.promise;
+        if (a.kind === 'promise' || (a.kind === 'phone' && a.chosen)) {
+          if (a.chosen) await api('khata/customer', { method: 'POST', body: { shop_id: shop.id, customer_id: a.chosen.id, ...(a.kind === 'phone' ? { phone: a.phone } : {}), ...extra } });
+          continue;
+        }
+        await api('khata', { method: 'POST', body: { shop_id: shop.id, ...who, phone: a.phone || undefined, amount: a.amount, kind: a.kind } });
+        if (a.chosen && Object.keys(extra).length) await api('khata/customer', { method: 'POST', body: { shop_id: shop.id, customer_id: a.chosen.id, ...extra } });
       }
       vibrate([15, 40, 15]);
       toast({ title: t('kh_saved', { n: plan.actions.length }) });
@@ -64,6 +72,8 @@ export function KhataTab({ shop, version, onChanged }) {
   }
 
   const s = data?.summary;
+  const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const promised = owe.filter((p) => p.promise_on && p.promise_on <= today);
   const ready = plan && plan.actions.every((a) => !a.options.length || a.chosen);
 
   return (
@@ -74,6 +84,20 @@ export function KhataTab({ shop, version, onChanged }) {
         <div className="num mt-1 text-[52px] font-bold leading-none tracking-tight">{s ? <>₹<CountUp value={s.outstanding} /></> : '—'}</div>
         {s && <div className="mt-2 text-[14px] text-fg-3">{t('kh_people_owe', { n: s.people })}</div>}
       </motion.div>
+
+      {/* who said they would pay today (or already should have): he would otherwise have to remember this */}
+      {promised.length > 0 && (
+        <div className="mt-4 rounded-[24px] bg-sky-light p-4">
+          <div className="flex items-center gap-2 text-[15px] font-bold text-pr-ink"><Icon name="CalendarCheck" size={18} />{t('kh_promised_today')}</div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {promised.map((p) => (
+              <button key={p.id} onClick={() => setOpen(p)} className="flex h-11 items-center gap-2 rounded-full bg-white px-3.5 text-[14.5px] font-semibold active:scale-95">
+                {p.name}<span className="num text-fg-2">{rupee(p.balance)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* who owes it, biggest first; tap a person to write money in or out */}
       <h2 className="mt-6 px-1 text-[20px] font-bold">{t('kh_who')}</h2>
@@ -100,10 +124,10 @@ export function KhataTab({ shop, version, onChanged }) {
       </div>
 
       {/* speak: the main way to write in the book */}
-      <div className="fixed inset-x-0 bottom-[78px] z-30 mx-auto max-w-md px-4">
-        <div className="-mx-4 border-t border-black/[.06] bg-d-bg px-4 pb-1 pt-2.5">
-          <div className="mb-2 px-1 text-center text-[12.5px] text-fg-3">{t('kh_say_hint')}</div>
-          <HoldMic busy={busy && !plan} onAudio={heard} label={t('kh_hold')} className="h-14 w-full shadow-[0_10px_30px_rgba(17,19,24,.14)]" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[86px] z-30 mx-auto flex max-w-md flex-col items-center px-4">
+        <div className="mb-2 rounded-full bg-white/95 px-3 py-1 text-[12.5px] font-medium text-fg-2 shadow-e1">{t('kh_say_hint')}</div>
+        <div className="pointer-events-auto w-[230px]">
+          <HoldMic busy={busy && !plan} onAudio={heard} label={t('kh_hold')} className="h-16 w-full rounded-full text-[16px] shadow-pr" />
         </div>
       </div>
 
@@ -121,12 +145,13 @@ export function KhataTab({ shop, version, onChanged }) {
                   <div key={a.key} className="rounded-[20px] bg-d-2 p-3.5">
                     <div className="flex items-center gap-3">
                       <span className={`num grid h-12 min-w-[76px] place-items-center rounded-2xl px-2 text-[17px] font-semibold ${a.kind === 'payment' ? 'bg-fg text-d-bg' : 'bg-d-3 text-fg'}`}>
-                        {a.kind === 'phone' ? <Icon name="Phone" size={19} /> : `${a.kind === 'payment' ? '−' : '+'}${rupee(a.amount)}`}
+                        {a.kind === 'phone' ? <Icon name="Phone" size={19} /> : a.kind === 'promise' ? <Icon name="CalendarCheck" size={19} /> : `${a.kind === 'payment' ? '−' : '+'}${rupee(a.amount)}`}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[16px] font-semibold">{a.chosen?.name || a.name}</div>
+                        <div className="truncate text-[16px] font-semibold">{a.chosen?.name || a.name}{(a.note || a.chosen?.note) && <span className="font-normal text-fg-3"> · {a.note || a.chosen.note}</span>}</div>
                         <div className="text-[12.5px] text-fg-3">
-                          {a.kind === 'credit' ? t('kh_k_credit') : a.kind === 'payment' ? t('kh_k_payment') : fmtPhone(a.phone)}
+                          {a.kind === 'credit' ? t('kh_k_credit') : a.kind === 'payment' ? t('kh_k_payment') : a.kind === 'promise' ? '' : fmtPhone(a.phone)}
+                          {a.promise && <span className="font-semibold text-fg">{a.kind === 'promise' ? '' : ' · '}{t('kh_will_pay', { d: dayName(a.promise) })}</span>}
                           {!a.chosen && !a.options.length && <> · <span className="text-fg">{t('kh_new_person')}</span></>}
                           {a.phone && a.kind !== 'phone' && <> · {fmtPhone(a.phone)}</>}
                         </div>
@@ -140,7 +165,7 @@ export function KhataTab({ shop, version, onChanged }) {
                           {a.options.map((o) => (
                             <button key={o.id} onClick={() => setPlan((pl) => ({ ...pl, actions: pl.actions.map((x) => (x.key === a.key ? { ...x, chosen: o } : x)) }))}
                               className={`rounded-full px-3 py-2 text-[13px] font-medium ${a.chosen?.id === o.id ? 'bg-pr text-white' : 'bg-d-1 text-fg ring-1 ring-black/[.08]'}`}>
-                              {o.name}{o.phone ? ` · …${o.phone.slice(-4)}` : ''} · {rupee(o.balance)}
+                              {o.name}{o.note ? ` · ${o.note}` : ''}{o.phone ? ` · …${o.phone.slice(-4)}` : ''} · {rupee(o.balance)}
                             </button>
                           ))}
                         </div>
@@ -175,8 +200,10 @@ function Row({ p, i, onOpen }) {
       className="flex w-full items-center gap-3 border-b border-black/[.05] py-3 text-left last:border-0 active:opacity-70">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-d-2 text-[16px] font-bold">{p.name[0]}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[16px] font-semibold">{p.name}</span>
-        {p.balance > 0 && days != null && (
+        <span className="block truncate text-[16px] font-semibold">{p.name}{p.note && <span className="font-normal text-fg-3"> · {p.note}</span>}</span>
+        {p.balance > 0 && p.promise_on ? (
+          <span className="mt-0.5 flex items-center gap-1 text-[13px] font-semibold text-pr-ink"><Icon name="CalendarCheck" size={13} />{t('kh_will_pay', { d: dayName(p.promise_on) })}</span>
+        ) : p.balance > 0 && days != null && (
           <span className={`mt-0.5 flex items-center gap-1 text-[13px] ${old ? 'font-semibold text-fg' : 'text-fg-3'}`}>
             <Icon name="Clock" size={13} />{t('kh_days', { n: days })}
           </span>
@@ -280,6 +307,13 @@ function Person({ shop, person, onClose, onChanged, remind, smsLive }) {
           {entry ? (
             <div className="mt-4 rounded-[20px] bg-d-2 p-3">
               <div className="text-[14px] font-semibold">{t(entry === 'credit' ? 'kh_gave' : 'kh_got')}</div>
+              <div className="mt-2 grid grid-cols-4 gap-2">
+                {[...(entry === 'payment' && c.balance > 0 ? [c.balance] : []), 50, 100, 200, 500, 1000].filter((v, i, a) => a.indexOf(v) === i && (entry !== 'payment' || v <= Math.max(c.balance, 0) || i === 0)).slice(0, 4).map((v, i) => (
+                  <button key={v} onClick={() => setAmt(String(v))} className={`num h-12 rounded-2xl text-[15px] font-bold ${Number(amt) === v ? 'bg-pr text-white' : 'bg-d-1 ring-1 ring-black/[.08]'}`}>
+                    {entry === 'payment' && i === 0 && v === c.balance ? t('kh_all') : rupee(v)}
+                  </button>
+                ))}
+              </div>
               <div className="mt-2 flex gap-2">
                 <div className="flex h-14 min-w-0 flex-1 items-center rounded-2xl bg-d-1 px-4 ring-1 ring-black/[.08]">
                   <span className="text-[20px] text-fg-3">₹</span>
@@ -288,7 +322,6 @@ function Person({ shop, person, onClose, onChanged, remind, smsLive }) {
                 <button onClick={write} disabled={busy || !(Number(amt) > 0)} className="dbtn-white h-14 px-5 text-[15px]">{t('iv_save')}</button>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                {entry === 'payment' && c.balance > 0 && <button onClick={() => setAmt(String(c.balance))} className="h-9 rounded-full bg-d-1 px-3 text-[13px] font-semibold ring-1 ring-black/[.08]">{t('kh_full', { amt: rupee(c.balance) })}</button>}
                 <button onClick={() => setEntry(null)} className="h-9 px-2 text-[13px] text-fg-3">{t('cancel')}</button>
               </div>
             </div>
@@ -344,6 +377,16 @@ function Person({ shop, person, onClose, onChanged, remind, smsLive }) {
 
 // notes are saved in English ("Bill #55", "Paid (cash)"); show the common ones in the shopkeeper's language
 const MODE_KN = { cash: 'ನಗದು', upi: 'UPI', khata: 'ಖಾತೆ' };
+function dayName(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  const today = new Date(Date.now() + 5.5 * 3600e3); today.setUTCHours(0, 0, 0, 0);
+  const diff = Math.round((d - new Date(today.toISOString().slice(0, 10) + 'T00:00:00')) / 864e5);
+  const kn = typeof document !== 'undefined' && document.documentElement.lang === 'kn';
+  if (diff === 0) return kn ? 'ಇಂದು' : 'today';
+  if (diff === 1) return kn ? 'ನಾಳೆ' : 'tomorrow';
+  return d.toLocaleDateString(kn ? 'kn-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 function noteText(n, lang) {
   if (lang !== 'kn') return n;
   return n.replace(/^Bill #(\d+)$/, 'ಬಿಲ್ #$1').replace(/^Paid \((\w+)\)$/, (_, m) => `${MODE_KN[m] || m} ಕೊಟ್ಟರು`);
