@@ -172,7 +172,9 @@ const SetuMap = forwardRef(function SetuMap(
   useEffect(() => {
     const m = mapRef.current;
     padRef.current = padding;
-    if (ready && m) m.easeTo({ padding, duration: 400 });
+    // never during a flight: an easeTo here used to cancel the fly-in half way and leave the camera stuck in the air
+    // (every flight sets padRef.current itself when it starts)
+    if (ready && m && !m.isMoving()) m.easeTo({ padding, duration: 400 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, padding.bottom, padding.left, padding.top, padding.right]);
 
@@ -271,7 +273,7 @@ const SetuMap = forwardRef(function SetuMap(
     const m = mapRef.current;
     if (!m || !m.getSource('ss-spot')) return;
     cancelAnimationFrame(anim.current.spot);
-    const seen = new Set(), list = [], roads = [];
+    const seen = new Set(), list = [];
     const c = [s.lng, s.lat], cos = Math.cos((s.lat * Math.PI) / 180);
     const dist = (x, y) => Math.hypot((x - c[0]) * 111320 * cos, (y - c[1]) * 110540);
     for (const f of m.querySourceFeatures('openmaptiles', { sourceLayer: 'building' })) {
@@ -284,13 +286,7 @@ const SetuMap = forwardRef(function SetuMap(
       if (seen.has(key)) continue; seen.add(key);
       list.push({ f: { type: 'Feature', geometry: f.geometry, properties: {} }, d, h: Math.max(5, (f.properties.render_height || 6) * 1.25), ring });
     }
-    for (const f of m.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation' })) {
-      const g = f.geometry;
-      const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
-      for (const l of lines) if (l.some(([x, y]) => dist(x, y) < 260)) roads.push(l);
-    }
-    const others = shopsRef.current.filter((x) => x.id !== s.id && x.pin?.state === 'has' && dist(x.lng, x.lat) < 230).map((x) => [x.lng, x.lat]);
-    shop3d.current?.setVillage({ lat: s.lat, lng: s.lng }, roads, list.map((b) => b.ring), m.getBearing(), others);
+    // only the real buildings around the shop rise (below); no generated houses, trees or cattle
     const t0 = performance.now();
     const step = (now) => {
       const e = (now - t0) / 1000;

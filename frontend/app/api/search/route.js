@@ -15,6 +15,13 @@ export const GET = route(async (req) => {
     need(q.length > 0, 'Type what you need');
     matches = await rpc('ss_match_items', { q, lim: 6 });
     if (matches[0] && matches[0].score >= 0.45) itemId = matches[0].id;
+    // a general word ("ಉಪ್ಪು", "salt") that names an item nobody keeps: go to a close match a shop really has (Tata Salt)
+    const close = matches.filter((m) => m.score >= 0.6 && m.category === matches[0]?.category);
+    if (itemId && close.length > 1) {
+      const ids = close.map((m) => m.id).join(',');
+      const have = new Set((await select(`ss_stock?item_id=in.(${ids})&qty=gt.0&select=item_id`)).map((r) => r.item_id));
+      if (!have.has(itemId)) itemId = close.find((m) => have.has(m.id))?.id || itemId;
+    }
   }
   if (!itemId || !uuidRe.test(itemId)) return json({ item: null, matches, shops: [], request: null });
 

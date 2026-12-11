@@ -248,25 +248,27 @@ export default function CustomerApp() {
     setRoute({ shop: r, key, loading: true, steps: [], distance: 1, duration: 60 });
     setSelected(r.shop_id);
     setPhase('route'); setSnap('peek');
-    // where am I really? (a far-away fix, say a phone outside the area, falls back to the saved place)
-    const gps = await locateOnce(4500);
-    const useGps = gps && haversine(gps, r) < 60000;
-    const from = useGps ? gps : place;
+    // 1) fly into the shop at once (it rises in 3D, so you know what to look for) while GPS and the route load,
+    // 2) hold a moment, 3) fly back out to you, the road drawn between, and start guiding
+    let landed;
+    const atShop = new Promise((ok) => { landed = ok; });
+    mapRef.current?.showShop({ id: r.shop_id, lat: r.lat, lng: r.lng }, { direct: true, onDone: () => landed() });
+    setTimeout(() => landed(), 6000); // never wait for ever on a slow phone
     try {
+      // where am I really? (a far-away fix, say a phone outside the area, falls back to the saved place)
+      const gps = await locateOnce(4500);
+      const useGps = gps && haversine(gps, r) < 60000;
+      const from = useGps ? gps : place;
       const d = await fetchRoute(from, r);
       if (routeKey.current !== key) return;
       const full = { ...d, shop: r, key, from: useGps ? 'gps' : 'saved' };
+      await atShop;
+      await new Promise((ok) => setTimeout(ok, 1600));
+      if (routeKey.current !== key) return;
       setRoute(full);
-      // 1) into the shop (3D), 2) hold so it can be seen, 3) back out to me and start guiding
-      mapRef.current?.showShop({ id: r.shop_id, lat: r.lat, lng: r.lng }, {
-        direct: true,
-        onDone: () => setTimeout(() => {
-          if (routeKey.current !== key) return;
-          mapRef.current?.routeMarks(d.landmarks || []);
-          if (useGps) navRef.current.start(gps);
-          else mapRef.current?.overview(d.geometry.coordinates);
-        }, 1800),
-      });
+      mapRef.current?.routeMarks(d.landmarks || []);
+      mapRef.current?.overview(d.geometry.coordinates);
+      if (useGps) setTimeout(() => { if (routeKey.current === key) navRef.current.start(gps); }, 1400);
     } catch (e) {
       if (routeKey.current === key) { setRoute(null); setPhase(item && resultShops.length ? 'results' : 'idle'); }
       toast({ title: t('error'), body: e.message, tone: 'bad' });
