@@ -378,6 +378,7 @@ const D = {
   pp_talkback: ["ಕೇಳಿದ ಮೇಲೆ ಪ್ರಶ್ನೆ ಕೇಳಬಹುದು", "After the news, ask anything"],
   vc_news: ["ಇಂದಿನ ಸುದ್ದಿ", "Today's news"],
   vc_helper: ["ಅಂಗಡಿ ಸಹಾಯಕಿ", "Shop helper"],
+  vc_btn: ["ಕೇಳಿ", "Ask"],
   vc_ask: ["ಸಹಾಯಕಿಗೆ ಕೇಳಿ", "Ask the helper"],
   vc_ask_s: ["ಸ್ಟಾಕ್, ಉದ್ರಿ, ವ್ಯಾಪಾರ · ಮಾತಾಡಿ", "Stock, udhaar, sales · just talk"],
   vc_connecting: ["ಸಂಪರ್ಕಿಸುತ್ತಿದೆ…", "Connecting…"],

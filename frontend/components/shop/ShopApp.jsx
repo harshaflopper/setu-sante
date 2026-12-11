@@ -17,6 +17,7 @@ import { BillFlow } from './BillFlow';
 import { CalcBill } from './CalcBill';
 import { Settings } from './Settings';
 import { JoinShop } from './JoinShop';
+import { VoiceCall } from './VoiceCall';
 import { AskShop, AskWaiting, ShopStart, pendingRequest } from './AskShop';
 
 export default function ShopApp() {
@@ -31,6 +32,7 @@ export default function ShopApp() {
   const [adding, setAdding] = useState(false);
   const [calc, setCalc] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [call, setCall] = useState(false);
   const [allShops, setAllShops] = useState([]);
   const [version, setVersion] = useState(0);
   const [live, setLive] = useState([]);
@@ -151,6 +153,10 @@ export default function ShopApp() {
             </span>
           </button>
           {pending > 0 && <span className="rounded-full bg-d-2 px-2.5 py-1 text-[11.5px] font-medium text-fg-2">{t('queued_n', { n: pending })}</span>}
+          {/* ask the shop helper (live Kannada voice agent) from any tab: one place, always the same */}
+          <button onClick={() => setCall(true)} aria-label={t('vc_ask')} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-pr pl-2 pr-3.5 text-[14px] font-bold text-white shadow-e1 active:scale-95">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-sky text-pr"><Icon name="AudioLines" size={16} strokeWidth={2.4} /></span>{t('vc_btn')}
+          </button>
           <button onClick={() => setLang(lang === 'kn' ? 'en' : 'kn')} className="grid h-11 min-w-11 place-items-center rounded-full bg-d-1 px-3 text-[13px] font-bold text-fg shadow-e1">{lang === 'kn' ? 'EN' : 'ಕ'}</button>
         </header>
 
@@ -182,6 +188,7 @@ export default function ShopApp() {
         <AddStock open={!!adding} startMode={adding === 'shelf' ? 'shelf' : 'item'} shop={shop} onClose={() => { setAdding(false); refresh(); }} onSaved={refresh} />
         <BillFlow open={!!flow} mode={flow} shop={shop} onClose={() => setFlow(null)} onDone={refresh} />
         <CalcBill open={calc} shop={shop} onClose={() => setCalc(false)} onDone={refresh} />
+        <VoiceCall shop={shop} mode="helper" open={call} onClose={() => setCall(false)} />
         <Settings open={settings} onClose={() => setSettings(false)} shop={shop} shops={allShops} onSaved={(s) => { setShop(s); refresh(); }} onSwitch={setSlug} />
         <Link href="/" className="fixed bottom-24 right-3 z-30 hidden rounded-full bg-d-1 px-3 py-2 text-[12px] font-semibold text-fg shadow-e2 lg:block">{t('i_am_customer')} →</Link>
       </div>

@@ -8,6 +8,9 @@ import { BadRequest, need } from './http';
 // and the place (the pin and the signboard photo), then approves. Approving makes the shop, and the asking phone
 // picks up its owner key the next time it checks, so the shopkeeper never types anything.
 
+// For now every request is accepted at once (the pitch says the team checks it; set SS_AUTO_APPROVE=off to need /team).
+const AUTO = process.env.SS_AUTO_APPROVE !== 'off';
+
 export const CATEGORIES = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'general'];
 const PHOTO_MAX = 600_000; // a compressed signboard photo is ~60-150 KB as a data URL
 
@@ -37,6 +40,7 @@ export async function createRequest(b = {}) {
     landmark: clean(b.landmark), landmark_kn: clean(b.landmark_kn),
     photo, device, ticket_hash: sha(`req:${ticket}`),
   }]);
+  if (AUTO) await approveRequest(row.id, { note: 'auto' });
   return { id: row.id, ticket };
 }
 
@@ -51,7 +55,9 @@ async function byTicket(id, ticket) {
 
 /** Shopkeeper: how is my request? Once approved, the first check hands this phone the owner key (only once). */
 export async function requestStatus(id, ticket) {
-  const r = await byTicket(id, ticket);
+  let r = await byTicket(id, ticket);
+  // a request made before auto-accept was turned on: accept it the first time its phone checks
+  if (AUTO && r.status === 'waiting') { await approveRequest(r.id, { note: 'auto' }); r = await byTicket(id, ticket); }
   const base = { id: r.id, status: r.status, name: r.name, name_kn: r.name_kn, phone: r.phone, note: r.note, created_at: r.created_at };
   if (r.status !== 'approved' || !r.shop_id) return base;
   const [s] = await select(`ss_shops?id=eq.${r.shop_id}&select=id,slug`);

@@ -13,14 +13,12 @@ import { useT } from '@/lib/i18n';
 import { api, rupee, vibrate } from '@/lib/client';
 import { daysUntil, photoUrl, qtyText } from '@/lib/inventory';
 import { CountUp, SPRING, setLiveRest } from '@/components/ui/kit';
-import { VoiceCall } from './VoiceCall';
 
 export function HomeNow({ shop, version, empty, onCalc, onBill, onAdd, onSpeak }) {
   const { t, pick, lang } = useT();
   const toast = useToast();
   const [data, setData] = useState(null);
   const [resolved, setResolved] = useState({});
-  const [call, setCall] = useState(false);
 
   useEffect(() => {
     api(`shop/${shop.id}/attention`).then(setData).catch((e) => toast({ title: t('error'), body: e.message, tone: 'bad' }));
@@ -97,18 +95,6 @@ export function HomeNow({ shop, version, empty, onCalc, onBill, onAdd, onSpeak }
         <Job icon="Truck" label={t('td_stock')} onClick={onAdd} i={3} />
       </div>
 
-      {/* ask the shop helper (ElevenLabs voice agent): questions, not forms */}
-      <motion.button onClick={() => { vibrate(); setCall(true); }}
-        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.2 }}
-        className="mt-2.5 flex w-full items-center gap-3 rounded-[24px] bg-d-1 p-3 pr-4 text-left ring-1 ring-black/[.07] active:bg-d-2">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sky text-fg"><Icon name="PhoneCall" size={22} /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[16.5px] font-bold">{t('vc_ask')}</span>
-          <span className="block truncate text-[13px] text-fg-2">{t('vc_ask_s')}</span>
-        </span>
-        <Icon name="ChevronRight" size={20} className="text-fg-3" />
-      </motion.button>
-      <VoiceCall shop={shop} mode="helper" open={call} onClose={() => setCall(false)} />
 
       {/* things to bring */}
       <div className="mt-7 flex items-center justify-between gap-3 px-1">
