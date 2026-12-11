@@ -88,6 +88,8 @@ const D = {
   np_around: ["ನಿಮ್ಮ ಸುತ್ತಮುತ್ತಲಿನ ಅಂಗಡಿಗಳು", "Shops around you"],
   np_around_n: ["{n} ಸಾಮಾನು", "{n} items"],
   np_around_s: ["ಇವರೂ ಸೇತು ಸಂತೆಯಲ್ಲಿದ್ದಾರೆ. ಅವರಲ್ಲಿ ಇಲ್ಲದ್ದನ್ನು ನೀವು ಇಟ್ಟರೆ, ಗ್ರಾಹಕರು ನಿಮ್ಮಲ್ಲಿಗೆ ಬರುತ್ತಾರೆ.", "They are on Setu Sante too. Keep what they don't, and those customers come to you."],
+  saathi: ["ಸೇತು ಸಾಥಿ", "Setu Saathi"],
+  saathi_short: ["ಸಾಥಿ", "Saathi"],
   gps_far: ['ನೀವು ತುಮಕೂರಿನಿಂದ ದೂರ ಇದ್ದೀರಿ. ಎಸ್‌ಐಟಿ ಹಿಂದಿನ ಗೇಟ್ ತೋರಿಸುತ್ತಿದ್ದೇವೆ.', 'You are far from Tumakuru. Showing SIT Back Gate.'],
   i_am_shop: ['ಅಂಗಡಿಯವರು', 'Shopkeeper'],
   i_am_customer: ['ಗ್ರಾಹಕರು', 'Customer'],

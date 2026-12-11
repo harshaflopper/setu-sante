@@ -18,6 +18,8 @@ import { CalcBill } from './CalcBill';
 import { Settings } from './Settings';
 import { JoinShop } from './JoinShop';
 import { VoiceCall } from './VoiceCall';
+import { findItem } from './Shelf';
+import { SaathiMark } from '@/components/ui/SaathiMark';
 import { AskShop, AskWaiting, ShopStart, pendingRequest } from './AskShop';
 
 export default function ShopApp() {
@@ -33,6 +35,7 @@ export default function ShopApp() {
   const [calc, setCalc] = useState(false);
   const [settings, setSettings] = useState(false);
   const [call, setCall] = useState(false);
+  const [focus, setFocus] = useState(null); // an item Saathi asked the shelf to open
   const [allShops, setAllShops] = useState([]);
   const [version, setVersion] = useState(0);
   const [live, setLive] = useState([]);
@@ -136,6 +139,33 @@ export default function ShopApp() {
   if (gate === 'ask') return <AskShop onBack={() => setGate('start')} onSent={(r) => { setReq(r); setGate('waiting'); }} />;
   if (gate === 'waiting' && req) return <AskWaiting req={req} onApproved={approved} onAgain={(ask) => { setReq(null); setGate(ask ? 'ask' : 'start'); }} />;
   if (join) return <JoinShop slug={slug} shops={allShops} onJoined={() => openShop(slug)} onSwitch={(sl) => (sl === slug ? openShop(sl) : setSlug(sl))} onBack={() => { localStorage.removeItem('ss_shop'); setJoin(false); setSlug(null); setGate('start'); }} />;
+  // what Setu Saathi can do on this phone while the call is on
+  const saathiTools = {
+    setu_open: ({ screen, item }) => {
+      setCalc(false); setFlow(null); setAdding(false);
+      if (screen === 'bill') setCalc(true);
+      else if (screen === 'add_stock') setAdding(true);
+      else if (screen === 'shelf') { setTab('stock'); if (item) setFocus({ name: item, at: Date.now() }); }
+      else if (['khata', 'paper', 'home'].includes(screen)) setTab(screen);
+      return 'opened';
+    },
+    setu_set_item: async ({ item, price, qty, remove }) => {
+      const inv = await api(`shop/${shop.id}/inventory`);
+      const it = findItem(inv.items || [], item);
+      if (!it) return `not found: no item like "${item}" in this shop`;
+      if (remove) {
+        await api('stock/remove', { method: 'POST', body: { shop_id: shop.id, item_id: it.item_id } });
+        setTab('stock'); refresh();
+        return `removed ${it.name}`;
+      }
+      const done = [];
+      if (qty != null && Number(qty) >= 0) { await api('stock/confirm', { method: 'POST', body: { shop_id: shop.id, item_id: it.item_id, qty: Number(qty) } }); done.push(`count ${qty}`); }
+      if (price != null && Number(price) > 0) { await api('stock/edit', { method: 'POST', body: { shop_id: shop.id, item_id: it.item_id, price: Number(price) } }); done.push(`price ${price} rupees`); }
+      setTab('stock'); setFocus({ name: it.name, at: Date.now() }); refresh();
+      return done.length ? `${it.name}: set ${done.join(' and ')}` : `${it.name}: nothing to change`;
+    },
+  };
+
   if (!shop) return <div className="fixed inset-0 grid place-items-center bg-d-bg"><span className="h-8 w-8 animate-spin rounded-full border-[3px] border-pr border-t-transparent" /></div>;
   const pendingRes = home?.reservations?.filter((r) => r.status === 'pending').length || 0;
   const tabs = [['home', 'House', t('iv_home'), pendingRes], ['stock', 'LayoutGrid', t('iv_shelf')], ['khata', 'BookOpen', t('t_khata')], ['paper', 'Newspaper', t('pp_tab')]];
@@ -153,17 +183,13 @@ export default function ShopApp() {
             </span>
           </button>
           {pending > 0 && <span className="rounded-full bg-d-2 px-2.5 py-1 text-[11.5px] font-medium text-fg-2">{t('queued_n', { n: pending })}</span>}
-          {/* ask the shop helper (live Kannada voice agent) from any tab: one place, always the same */}
-          <button onClick={() => setCall(true)} aria-label={t('vc_ask')} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-pr pl-2 pr-3.5 text-[14px] font-bold text-white shadow-e1 active:scale-95">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-sky text-pr"><Icon name="AudioLines" size={16} strokeWidth={2.4} /></span>{t('vc_btn')}
-          </button>
           <button onClick={() => setLang(lang === 'kn' ? 'en' : 'kn')} className="grid h-11 min-w-11 place-items-center rounded-full bg-d-1 px-3 text-[13px] font-bold text-fg shadow-e1">{lang === 'kn' ? 'EN' : 'ಕ'}</button>
         </header>
 
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
             {tab === 'home' && <HomeNow shop={shop} version={version} empty={stockN === 0} onCalc={() => setCalc(true)} onBill={() => setFlow('chit')} onAdd={() => setAdding(true)} onSpeak={() => setFlow('voice')} />}
-            {tab === 'stock' && <Shelf shop={shop} version={version} onAdd={(m) => setAdding(m || true)} onChanged={refresh} />}
+            {tab === 'stock' && <Shelf shop={shop} version={version} focus={focus} onAdd={(m) => setAdding(m || true)} onChanged={refresh} />}
             {tab === 'khata' && <KhataTab shop={shop} version={version} onChanged={refresh} />}
             {tab === 'paper' && <Paper shop={shop} onAdd={() => setAdding(true)} />}
           </motion.div>
@@ -188,7 +214,20 @@ export default function ShopApp() {
         <AddStock open={!!adding} startMode={adding === 'shelf' ? 'shelf' : 'item'} shop={shop} onClose={() => { setAdding(false); refresh(); }} onSaved={refresh} />
         <BillFlow open={!!flow} mode={flow} shop={shop} onClose={() => setFlow(null)} onDone={refresh} />
         <CalcBill open={calc} shop={shop} onClose={() => setCalc(false)} onDone={refresh} />
-        <VoiceCall shop={shop} mode="helper" open={call} onClose={() => setCall(false)} />
+        <VoiceCall shop={shop} mode="helper" open={call} onClose={() => setCall(false)} tools={saathiTools} />
+
+        {/* Setu Saathi: the same button on every screen, by the thumb, above the tabs */}
+        {!call && !calc && !flow && !adding && (
+          <motion.button initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} whileTap={{ scale: 0.92 }}
+            onClick={() => setCall(true)} aria-label={t('saathi')}
+            className="fixed bottom-[92px] right-[max(14px,calc(50%-210px))] z-40 flex flex-col items-center">
+            <span className="relative grid h-[60px] w-[60px] place-items-center rounded-full bg-pr text-sky shadow-pr ring-4 ring-white">
+              <span className="absolute inset-0 animate-[ping_2.6s_ease-out_infinite] rounded-full bg-sky/40" />
+              <SaathiMark size={32} className="relative" />
+            </span>
+            <span className="relative -mt-2.5 rounded-full bg-sky px-2.5 py-0.5 text-[12.5px] font-bold text-pr shadow-e1 ring-2 ring-white">{t('saathi_short')}</span>
+          </motion.button>
+        )}
         <Settings open={settings} onClose={() => setSettings(false)} shop={shop} shops={allShops} onSaved={(s) => { setShop(s); refresh(); }} onSwitch={setSlug} />
         <Link href="/" className="fixed bottom-24 right-3 z-30 hidden rounded-full bg-d-1 px-3 py-2 text-[12px] font-semibold text-fg shadow-e2 lg:block">{t('i_am_customer')} →</Link>
       </div>

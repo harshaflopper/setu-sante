@@ -19,7 +19,7 @@ const expiring = (i) => { const d = daysUntil(i.expiry); return d != null && d <
 const sleeping = (i) => i.qty > 0 && i.sold_30 === 0 && i.last_sold && Date.now() - new Date(i.last_sold) > 30 * DAY;
 const fresh = (i) => i.is_new || Date.now() - new Date(i.updated_at) < 3 * DAY;
 
-export function Shelf({ shop, version, onAdd, onChanged }) {
+export function Shelf({ shop, version, onAdd, onChanged, focus }) {
   const { t, pick } = useT();
   const toast = useToast();
   const [data, setData] = useState(null);
@@ -47,6 +47,13 @@ export function Shelf({ shop, version, onAdd, onChanged }) {
     return items.filter((i) => !s || i.name.toLowerCase().includes(s) || (i.name_kn || '').includes(s) || (i.brand || '').toLowerCase().includes(s))
       .sort((a, b) => (b.has_photo - a.has_photo) || a.name.localeCompare(b.name));
   }, [items, q]);
+
+  // Saathi asked to show one item: open its sheet once the list is here
+  useEffect(() => {
+    if (!focus?.name || !data) return;
+    const it = findItem(data.items, focus.name);
+    if (it) setOpen(it);
+  }, [focus, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changed = (id) => { setBust((b) => ({ ...b, [id]: Date.now() })); load(); onChanged?.(); };
   const removeItem = (it) => {
@@ -346,4 +353,15 @@ function Step({ value, step, onChange, text, onType }) {
       <button onClick={() => { vibrate(6); onChange(r(value + step)); }} className="grid h-12 w-12 place-items-center rounded-full bg-pr text-[26px] font-bold text-white active:opacity-80">+</button>
     </span>
   );
+}
+
+/** Best match for a spoken item name: exact, then every word found, then any word. */
+export function findItem(items, name) {
+  const q = String(name || '').toLowerCase().trim();
+  if (!q) return null;
+  const hay = (i) => `${i.name} ${i.name_kn || ''} ${i.brand || ''}`.toLowerCase();
+  const words = q.split(/\s+/).filter((w) => w.length > 1);
+  return items.find((i) => i.name.toLowerCase() === q || (i.name_kn || '') === name)
+    || items.find((i) => words.every((w) => hay(i).includes(w)))
+    || items.find((i) => words.some((w) => w.length > 2 && hay(i).includes(w))) || null;
 }
