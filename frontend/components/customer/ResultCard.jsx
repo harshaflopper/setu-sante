@@ -34,7 +34,7 @@ export function ResultCard({ r, rank, item, selected, onSelect, onGo, onKeep, on
   const open = isOpen(r.opens, r.closes);
   const sure = sureness(r);
   const few = Number(r.qty) < (['kg', 'l', 'bag'].includes(item.unit) ? 3 : ['g', 'ml', 'ft', 'm'].includes(item.unit) ? 300 : 4);
-  const price = priceLabel(r.price, item.unit, lang);
+  const price = priceLabel(r.price, r.price_unit || item.unit, lang);
   const first = rank === 0;
 
   return (
@@ -85,7 +85,7 @@ export function AnswerCard({ r, item, skipped = [], onGo, onKeep, onShop }) {
   const { t, pick, lang } = useT();
   const open = isOpen(r.opens, r.closes);
   const sure = sureness(r);
-  const price = priceLabel(r.price, item.unit, lang);
+  const price = priceLabel(r.price, r.price_unit || item.unit, lang);
   const tr = travelParts(r.distance_m);
   return (
     <motion.div initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', damping: 22, stiffness: 230, delay: 0.1 }}
@@ -145,7 +145,7 @@ export function AnswerCard({ r, item, skipped = [], onGo, onKeep, onShop }) {
 export function ResultRow({ r, rank, item, selected, onSelect, onGo, onShop, delay = 0 }) {
   const { t, pick, lang } = useT();
   const sure = sureness(r);
-  const price = priceLabel(r.price, item.unit, lang);
+  const price = priceLabel(r.price, r.price_unit || item.unit, lang);
   return (
     <motion.div layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, type: 'spring', damping: 24, stiffness: 260 }}
       onClick={onSelect} className={`flex items-center gap-3 rounded-[20px] bg-d-1 p-3 ring-1 transition ${selected ? 'ring-fg' : 'ring-black/[.06]'}`}>

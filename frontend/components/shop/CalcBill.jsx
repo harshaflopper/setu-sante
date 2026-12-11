@@ -48,6 +48,15 @@ function fits(items, amount, mult) {
   const out = [];
   for (const it of items) {
     const p = it.price;
+    if (it.per_kg) {
+      // sold by weight (copper, aluminium vessels): the piece is weighed and billed at rate per kg x weight.
+      // Typed as the amount (8772), or as weight x rate (6.05 x 1450) either way round.
+      const near = (a, b) => Math.abs(a - b) <= b * 0.01;
+      const kg = mult && near(amount, it.per_kg) ? mult : mult && near(mult, it.per_kg) ? amount : (amount * (mult || 1)) / it.per_kg;
+      const lo = it.piece_kg ? it.piece_kg * 0.4 : 0.05, hi = it.piece_kg ? it.piece_kg * 2.5 : 60;
+      if (kg >= lo && kg <= hi) out.push({ it, qty: 1, kg: r3(kg), rate: r2(kg * it.per_kg), fit: mult ? 9.5 : 8 });
+      continue;
+    }
     if (NORMAL[it.unit]) {
       for (const q of NORMAL[it.unit]) {
         const v = q * p, d = Math.abs(v - amount);
@@ -66,7 +75,7 @@ function fits(items, amount, mult) {
       }
     }
   }
-  if (mult) for (const c of out) c.qty = r3(c.qty * mult);
+  if (mult) for (const c of out) if (!c.kg) c.qty = r3(c.qty * mult);
   return out;
 }
 
@@ -133,6 +142,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
       .map((i) => ({ it: i, ...likely(i.item_id, ctx) })).sort((a, b) => b.s - a.s).slice(0, 4)
       .map((x) => {
         const q = data.usual_qty?.[x.it.item_id] || (x.it.unit === 'g' || x.it.unit === 'ml' ? 100 : 1);
+        if (x.it.per_kg && x.it.piece_kg) return { ...x, qty: 1, kg: x.it.piece_kg, rate: r2(x.it.piece_kg * x.it.per_kg) };
         return { ...x, qty: q, rate: x.it.price };
       });
     const why = inBill.size && list.some((x) => x.tg > 0.1) ? t('ca_usual') : person && list.some((x) => x.cu) ? t('ca_cust_usual', { name: person.name }) : t('ca_now');
@@ -151,10 +161,12 @@ export function CalcBill({ open, shop, onClose, onDone }) {
     const s = fmtQty(q, u);
     return lang === 'kn' ? s.replace(/ ([a-z]+)$/, (_, x) => ` ${UNIT_KN[x] || x}`) : s;
   };
+  const kgL = (kg, perKg) => `${+kg} ${unitL('kg')} × ${rupee(perKg)}/${unitL('kg')}`;
   const priceL = (rate, u) => (u === 'g' || u === 'ml' ? `₹${r2(rate * 100)}/100 ${unitL(u)}` : NORMAL[u] ? `₹${r2(rate)}/${unitL(u)}` : rupee(rate));
 
-  function addLine(it, qty, rate) {
-    setLines((ls) => [...ls, { _k: key(), item_id: it.item_id, name: it.name, name_kn: it.name_kn, icon: it.icon, has_photo: it.has_photo, unit: it.unit, qty, rate, in_stock: it.stock }]);
+  function addLine(it, qty, rate, kg) {
+    setLines((ls) => [...ls, { _k: key(), item_id: it.item_id, name: it.name, name_kn: it.name_kn, icon: it.icon, has_photo: it.has_photo, unit: it.unit, qty, rate, in_stock: it.stock,
+      ...(kg ? { kg, per_kg: it.per_kg } : {}) }]);
     setEntry(EMPTY); vibrate(10);
   }
   function addOther() {
@@ -165,7 +177,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
     if (entry.minus) { if (amount) setDisc((x) => r2(x + amount)); setEntry(EMPTY); return; }
     if (!amount) { vibrate(30); return; }
     const c = cands[sel];
-    if (c) addLine(c.it, c.qty, c.rate); else addOther();
+    if (c) addLine(c.it, c.qty, c.rate, c.kg); else addOther();
   }
   function minus() {
     if (entry.minus) return;
@@ -249,7 +261,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
     setBusy(true);
     try {
       const body = { shop_id: shop.id, payment_mode: pay, customer_name: person?.name || '', customer_id: person?.id || '', discount: disc, source: 'quick',
-        lines: lines.map((l) => ({ item_id: l.item_id, name: l.name, qty: Number(l.qty), unit: l.unit, rate: Number(l.rate) })) };
+        lines: lines.map((l) => ({ item_id: l.item_id, name: l.kg ? `${l.name} (${+l.kg} kg @ ${l.per_kg}/kg)` : l.name, qty: Number(l.qty), unit: l.unit, rate: Number(l.rate) })) };
       const { data: res, queued } = await apiOrQueue('sale', body);
       if (queued) { toast({ title: t('will_sync'), icon: 'CloudOff' }); onDone?.(); onClose(); return; }
       setStockAfter(lines.filter((l) => l.item_id).map((l) => {
@@ -304,7 +316,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                         <Pic shopId={shop.id} it={l} size={40} box="h-11 w-11 rounded-xl" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[15px] font-semibold leading-tight">{l.item_id ? pick(l.name, l.name_kn) : t('ca_other')}</span>
-                          <span className="num block truncate text-[12.5px] text-fg-3">{NORMAL[l.unit] ? `${qtyL(l.qty, l.unit)} · ${priceL(l.rate, l.unit)}` : `${+l.qty} × ${rupee(l.rate)}`}</span>
+                          <span className="num block truncate text-[12.5px] text-fg-3">{l.kg ? kgL(l.kg, l.per_kg) : NORMAL[l.unit] ? `${qtyL(l.qty, l.unit)} · ${priceL(l.rate, l.unit)}` : `${+l.qty} × ${rupee(l.rate)}`}</span>
                         </span>
                         <span className="num text-[16px] font-bold">{rupee(r2(l.qty * l.rate))}</span>
                         <Icon name="ChevronRight" size={16} className="text-fg-3" />
@@ -361,8 +373,8 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                 cands.length ? (
                   <div className="no-scrollbar -mx-4 flex h-full gap-2 overflow-x-auto px-4">
                     {cands.slice(0, 3).map((c, i) => (
-                      <Cand key={c.it.item_id} c={c} on={i === sel} shopId={shop.id} name={pick(c.it.name, c.it.name_kn)} sub={NORMAL[c.it.unit] ? qtyL(c.qty, c.it.unit) : c.qty > 1 ? `${c.qty} ×` : rupee(c.rate)}
-                        onClick={() => addLine(c.it, c.qty, c.rate)} />
+                      <Cand key={c.it.item_id} c={c} on={i === sel} shopId={shop.id} name={pick(c.it.name, c.it.name_kn)} sub={c.kg ? `${+c.kg} ${unitL('kg')}` : NORMAL[c.it.unit] ? qtyL(c.qty, c.it.unit) : c.qty > 1 ? `${c.qty} ×` : rupee(c.rate)}
+                        onClick={() => addLine(c.it, c.qty, c.rate, c.kg)} />
                     ))}
                     {cands.length > 3 && (
                       <button onClick={() => setSheet('all')} className="flex w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-[18px] bg-d-2 active:bg-d-3">
@@ -382,11 +394,11 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                   <div className="text-[12.5px] font-semibold text-fg-3">{next.why}</div>
                   <div className="no-scrollbar -mx-4 mt-1.5 flex gap-2 overflow-x-auto px-4">
                     {next.list.map((x) => (
-                      <button key={x.it.item_id} onClick={() => addLine(x.it, x.qty, x.rate)} className="flex h-[66px] shrink-0 items-center gap-2.5 rounded-[18px] bg-d-1 pl-2 pr-3.5 ring-1 ring-black/[.06] active:bg-d-2">
+                      <button key={x.it.item_id} onClick={() => addLine(x.it, x.qty, x.rate, x.kg)} className="flex h-[66px] shrink-0 items-center gap-2.5 rounded-[18px] bg-d-1 pl-2 pr-3.5 ring-1 ring-black/[.06] active:bg-d-2">
                         <Pic shopId={shop.id} it={x.it} size={40} box="h-12 w-12 rounded-xl" />
                         <span className="text-left">
                           <span className="block max-w-[110px] truncate text-[13.5px] font-semibold leading-tight">{pick(x.it.name, x.it.name_kn)}</span>
-                          <span className="num block text-[12px] text-fg-3">{NORMAL[x.it.unit] ? qtyL(x.qty, x.it.unit) : ''} {rupee(r2(x.qty * x.rate))}</span>
+                          <span className="num block text-[12px] text-fg-3">{x.kg ? `~${+x.kg} ${unitL('kg')}` : NORMAL[x.it.unit] ? qtyL(x.qty, x.it.unit) : ''} {rupee(r2(x.qty * x.rate))}</span>
                         </span>
                         <Icon name="Plus" size={16} className="text-fg-2" />
                       </button>
@@ -424,8 +436,8 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                   <div className="text-[12.5px] font-semibold text-fg-3">{CAT[cat] ? pick(CAT[cat][1], CAT[cat][0]) : cat}</div>
                   <div className="mt-1.5 grid grid-cols-3 gap-2">
                     {cs.map((c) => (
-                      <Cand key={c.it.item_id} c={c} grid shopId={shop.id} name={pick(c.it.name, c.it.name_kn)} sub={NORMAL[c.it.unit] ? qtyL(c.qty, c.it.unit) : c.qty > 1 ? `${c.qty} ×` : rupee(c.rate)}
-                        onClick={() => { addLine(c.it, c.qty, c.rate); setSheet(null); }} />
+                      <Cand key={c.it.item_id} c={c} grid shopId={shop.id} name={pick(c.it.name, c.it.name_kn)} sub={c.kg ? `${+c.kg} ${unitL('kg')}` : NORMAL[c.it.unit] ? qtyL(c.qty, c.it.unit) : c.qty > 1 ? `${c.qty} ×` : rupee(c.rate)}
+                        onClick={() => { addLine(c.it, c.qty, c.rate, c.kg); setSheet(null); }} />
                     ))}
                   </div>
                 </div>
@@ -442,6 +454,18 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                   <div className="num text-[14px] text-fg-3">{rupee(r2(editing.qty * editing.rate))}</div>
                 </div>
               </div>
+              {editing.kg != null ? (
+                <div className="mt-5 grid grid-cols-2 gap-2">
+                  {[['kg', t('ca_weight'), (v) => ({ kg: v, rate: r2((Number(v) || 0) * Number(editing.per_kg)) })],
+                    ['per_kg', t('ca_per_kg'), (v) => ({ per_kg: v, rate: r2(Number(editing.kg) * (Number(v) || 0)) })]].map(([k, label, patch]) => (
+                    <label key={k} className="rounded-2xl bg-d-2 px-3.5 py-2.5">
+                      <span className="block text-[12.5px] text-fg-3">{label}</span>
+                      <input inputMode="decimal" value={editing[k]} onChange={(e) => upd(editing._k, patch(e.target.value.replace(/[^0-9.]/g, '')))}
+                        className="num w-full bg-transparent text-[22px] font-semibold outline-none" />
+                    </label>
+                  ))}
+                </div>
+              ) : (<>
               <div className="mt-5 flex items-center justify-between">
                 <span className="text-[15px] font-semibold">{t('ca_how_many')}</span>
                 <Stepper value={editing.qty} onChange={(v) => upd(editing._k, { qty: v })} step={stepFor(editing.unit)} unit={NORMAL[editing.unit] ? unitL(editing.unit) : ''} big />
@@ -454,6 +478,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                     className="num w-24 bg-transparent text-[18px] font-semibold outline-none" />
                 </span>
               </label>
+              </>)}
               <div className="mt-6 grid grid-cols-2 gap-2">
                 <button onClick={() => { setLines((ls) => ls.filter((l) => l._k !== editing._k)); setSheet(null); }} className="flex h-13 items-center justify-center gap-2 rounded-[18px] bg-d-2 py-3.5 text-[15px] font-semibold text-hot">
                   <Icon name="Trash2" size={17} />{t('bl_remove')}

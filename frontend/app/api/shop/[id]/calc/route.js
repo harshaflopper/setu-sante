@@ -2,6 +2,7 @@ import { ownShop } from '@/lib/server/owner';
 import { rpc, select } from '@/lib/server/db';
 import { getShop } from '@/lib/server/shop';
 import { json, route } from '@/lib/server/http';
+import { weighed } from '@/lib/server/weight';
 
 /**
  * GET /api/shop/:id/calc -> what the calculator bill needs, learned only from this shop's own bills:
@@ -14,15 +15,16 @@ import { json, route } from '@/lib/server/http';
 export const GET = route(async (req, { params }) => {
   const shop = await ownShop(req, params.id);
   const since = new Date(Date.now() - 60 * 86400e3).toISOString();
-  const [inv, bills, people] = await Promise.all([
+  const [inv, bills, people, wt] = await Promise.all([
     rpc('ss_inventory', { p_shop: shop.id }),
     select(`ss_sales?shop_id=eq.${shop.id}&created_at=gte.${since}&select=customer_id,discount,total,created_at,ss_sale_lines(item_id,qty)&order=created_at.desc&limit=1000`),
     select(`ss_customers?shop_id=eq.${shop.id}&select=id,name,phone,balance&order=name`),
+    weighed(shop.id),
   ]);
 
-  const items = inv.filter((i) => Number(i.price) > 0).map((i) => ({
+  const items = inv.filter((i) => Number(i.price) > 0 || wt[i.item_id]).map((i) => ({
     item_id: i.item_id, name: i.name, name_kn: i.name_kn, category: i.category, unit: i.unit, icon: i.icon,
-    price: Number(i.price), qty: Number(i.qty), has_photo: !!i.has_photo,
+    price: Number(i.price) || 0, qty: Number(i.qty), has_photo: !!i.has_photo, ...(wt[i.item_id] || {}),
   }));
 
   const count = {}, pair = {}, hour = {}, byCust = {}, qtys = {};

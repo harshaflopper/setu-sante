@@ -118,7 +118,7 @@ export function Shelf({ shop, version, onAdd, onChanged }) {
                 <div className="line-clamp-1 text-[14px] font-semibold">{pick(i.name, i.name_kn)}</div>
                 <div className="mt-0.5 flex items-baseline justify-between gap-2">
                   <span className={`num text-[20px] font-semibold leading-tight ${i.qty <= 0 ? 'text-hot' : ''}`}>{i.qty <= 0 ? t('iv_out') : qtyText(i.qty, i.unit)}</span>
-                  {i.price != null && <span className="num text-[12px] text-fg-3">{priceText(i.price, i.unit)}</span>}
+                  {i.per_kg ? <span className="num text-[12px] text-fg-3">{rupee(i.per_kg)}/{t('u_kg')}</span> : i.price != null && <span className="num text-[12px] text-fg-3">{priceText(i.price, i.unit)}</span>}
                 </div>
                 <Lasts i={i} t={t} />
               </div>
@@ -262,6 +262,23 @@ function ItemSheet({ shop, item, v, onClose, onChanged }) {
                 </label>
               ))}
             </div>
+            {/* sold by weight: the piece is weighed and billed at this rate (copper, brass, aluminium vessels) */}
+            {!per && (
+              <div className="mt-2 rounded-2xl bg-d-2 px-3 py-2.5">
+                <div className="text-[12.5px] font-semibold text-fg-2">{t('iv_by_weight')}</div>
+                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                  {[['per_kg', 'iv_per_kg'], ['piece_kg', 'iv_piece_kg']].map(([k, l]) => (
+                    <label key={k} className="rounded-xl bg-d-1 px-3 py-2">
+                      <div className="text-[11.5px] text-fg-3">{t(l)}</div>
+                      <input type="number" inputMode="decimal" defaultValue={item[k] == null ? '' : +item[k]} key={`${item.item_id}${k}${item[k]}`} placeholder="—"
+                        onChange={(e) => setEdit((x) => ({ ...(x || {}), [k]: e.target.value === '' ? null : Number(e.target.value) }))}
+                        className="num w-full bg-transparent text-[18px] font-semibold text-fg outline-none placeholder:text-fg-3" />
+                    </label>
+                  ))}
+                </div>
+                {item.per_kg && item.piece_kg ? <div className="num mt-1.5 text-[12px] text-fg-3">{t('iv_piece_about', { a: rupee(Math.round(item.per_kg * item.piece_kg)) })}</div> : null}
+              </div>
+            )}
             {item.price != null && item.cost_price != null && item.price > 0 && (
               <div className="num mt-2 px-1 text-[12.5px] text-fg-3">{t('sh_margin')} {priceText(item.price - item.cost_price, item.unit)}{['g', 'ml'].includes(item.unit) ? '' : ` / ${item.unit}`} · {Math.round(((item.price - item.cost_price) / item.price) * 100)}%</div>
             )}
