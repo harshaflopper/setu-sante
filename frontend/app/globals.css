@@ -1,67 +1,80 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Noto+Serif+Devanagari:wght@400;600;700;800;900&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Rozha+One&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-.font-newspaper-headline {
-  font-family: 'Rozha One', 'Noto Serif Devanagari', 'Playfair Display', serif;
+:root { --sheet-h: 0px; }
+html, body { height: 100%; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+body { font-feature-settings: 'cv11', 'ss01'; }
+:lang(kn) .kn-tight, .kn { line-height: 1.45; }
+
+@layer components {
+  .card { @apply bg-white rounded-2xl border border-paper-line; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none select-none; }
+  .btn-primary { @apply btn bg-brand-700 text-white hover:bg-brand-800 h-12 px-5; }
+  .btn-soft { @apply btn bg-brand-50 text-brand-800 hover:bg-brand-100 h-11 px-4; }
+  .btn-ghost { @apply btn text-ink-700 hover:bg-ink-100 h-11 px-3; }
+  .btn-white { @apply btn bg-white text-ink-800 border border-ink-200 hover:bg-ink-50 h-11 px-4; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 h-9 text-sm font-medium bg-white border border-ink-200 text-ink-700 whitespace-nowrap transition active:scale-95; }
+  .label { @apply text-[11px] font-semibold tracking-wider uppercase text-ink-500; }
+  .glass { @apply bg-white/85 backdrop-blur-xl border border-white/60 shadow-lift; }
+  .glass-dark { @apply bg-night-800/80 backdrop-blur-xl border border-white/10 shadow-lift text-white; }
+  .skeleton { @apply rounded-lg bg-gradient-to-r from-ink-100 via-ink-50 to-ink-100 bg-[length:800px_100%] animate-shimmer; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .press { @apply transition active:scale-[.97] select-none; }
+  /* expressive light system (token names d / fg kept from the dark build) */
+  .dcard { @apply rounded-[24px] bg-d-1 shadow-e1; }
+  .dbtn { @apply inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[.96] select-none disabled:opacity-40; }
+  .dbtn-white { @apply dbtn bg-pr text-white; }
+  .dbtn-dark { @apply dbtn bg-d-2 text-fg; }
+  .kick { @apply text-[11.5px] font-semibold uppercase tracking-[.06em] text-fg-3; }
 }
 
-.font-newspaper-body {
-  font-family: 'Noto Serif Devanagari', Georgia, serif;
+/* ---------- map ---------- */
+.maplibregl-ctrl-attrib { font-size: 10px; background: rgba(255,255,255,.6) !important; border-radius: 8px 0 0 0; }
+.night .maplibregl-ctrl-attrib { background: rgba(12,12,13,.7) !important; color: #6C6C72; }
+.night .maplibregl-ctrl-attrib a { color: #6C6C72; }
+.night .maplibregl-ctrl-attrib-button { filter: invert(1) opacity(.45); }
+.maplibregl-ctrl-bottom-right { bottom: var(--sheet-h); transition: bottom .3s; }
+.maplibregl-canvas { outline: none; }
+
+/* scrollbars */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.thin-scroll::-webkit-scrollbar { width: 6px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: #C5C9D1; border-radius: 6px; }
+
+/* receipt print */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0; box-shadow: none !important; }
 }
 
-.newspaper-paper-bg {
-  background-color: #f7f3e9;
+/* camera scan */
+@keyframes sweep { 0% { transform: translateY(-10%); } 100% { transform: translateY(1000%); } }
+.scanline { animation: sweep 1.6s cubic-bezier(.4,0,.6,1) infinite alternate; }
+@keyframes drawbox { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.drawbox { animation: drawbox .5s cubic-bezier(.2,.8,.2,1) both; }
+
+/* dark scrollbars + selection */
+.dark-ui ::selection { background: rgba(22,21,19,.14); }
+@keyframes livedot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.livedot { animation: livedot 1.6s ease-in-out infinite; }
+
+/* motion: respect the phone's "reduce motion" setting (cheap transforms only elsewhere) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-.newspaper-masthead-border {
-  border-top: 5px solid #1a150e;
-  border-bottom: 3px double #1a150e;
-}
+/* paper bulletin player: bars bounce while the news is read */
+@keyframes ssEq { 0%,100% { transform: scaleY(.35) } 50% { transform: scaleY(1) } }
+.ss-eq { transform-origin: bottom; animation: ssEq .9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ss-eq { animation: none; } }
 
-.newspaper-column-rule {
-  border-right: 1px solid #d4cebe;
-}
-
-.newspaper-drop-cap::first-letter {
-  font-family: 'Rozha One', 'Noto Serif Devanagari', serif;
-  float: left;
-  font-size: 2.8rem;
-  line-height: 0.8;
-  padding-right: 0.4rem;
-  padding-top: 0.1rem;
-  color: #1a150e;
-  font-weight: bold;
-}
-
-@layer base {
-  body {
-    @apply bg-slate-50 text-slate-900 font-sans antialiased min-h-screen;
-    background-image: 
-      radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.04) 0%, transparent 40%),
-      radial-gradient(circle at 90% 90%, rgba(37, 99, 235, 0.03) 0%, transparent 40%);
-    background-attachment: fixed;
-  }
-}
-
-@keyframes laserScan {
-  0% { top: 0%; opacity: 0.4; }
-  50% { top: 95%; opacity: 1; }
-  100% { top: 0%; opacity: 0.4; }
-}
-
-.animate-laser {
-  animation: laserScan 2.2s infinite ease-in-out;
-}
-
-@keyframes pulseGlow {
-  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
-  70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-}
-
-.animate-mic-pulse {
-  animation: pulseGlow 1.5s infinite;
-}
+/* Today: the little chit on the bill-photo button. A scan line runs down, each line gets a tick, then it repeats. */
+@keyframes ssChitScan { 0% { top: 8%; opacity: 0 } 8% { opacity: 1 } 70% { top: 88%; opacity: 1 } 78%,100% { top: 88%; opacity: 0 } }
+.ss-chit-scan { animation: ssChitScan 3.2s ease-in-out infinite; }
+@keyframes ssChitTick { 0%,5% { transform: scale(0); opacity: 0 } 12%,82% { transform: scale(1); opacity: 1 } 92%,100% { transform: scale(0); opacity: 0 } }
+.ss-chit-tick { animation: ssChitTick 3.2s ease-out infinite; transform: scale(0); }
+@media (prefers-reduced-motion: reduce) { .ss-chit-scan { display: none } .ss-chit-tick { animation: none; transform: none; } }

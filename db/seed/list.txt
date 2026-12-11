@@ -1,0 +1,8 @@
+2.7 km node 1039027121 pharmacy | Padmashre medicals | ಪದ್ಮಶ್ರೀ ಔಷದಿ ಅಂಗಡಿ | None 13.33928 77.10402
+1.5 km node 4152641279 variety_store | Kasturba Hospital, Tumakuru | ಕಸ್ತೂರಬಾ ಆಸ್ಪತ್ರೆ | None 13.33228 77.11282
+2.6 km node 4152658322 supermarket | Reliance Fresh | ರಿಲಯನ್ಸ್ ಫ್ರೆಷ್ | None 13.338 77.10495
+1.0 km node 4794996858 supermarket | None | None | None 13.32699 77.1172
+3.6 km node 11360306586 convenience | Maruthi Home Needs | None | None 13.31977 77.0945
+0.4 km node 13450242530 supermarket | More | None | None 13.32878 77.12251
+1.1 km way 414060340 supermarket | Sankranthi | ಸಂಕ್ರಾಂತಿ | None 13.31878 77.12757
+1.2 km way 414061053 electronics | Adishwar | ಅದಿಶ್ವರ್ | None 13.33664 77.11928

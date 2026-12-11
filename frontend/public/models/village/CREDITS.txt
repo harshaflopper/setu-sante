@@ -1,0 +1,4 @@
+3D models in this folder are by Quaternius (https://quaternius.com), CC0 1.0 (public domain).
+Packs: Ultimate Nature Pack, Ultimate Fantasy RTS (Resource trees), Medieval Village Pack, Ultimate Animated Animals, Ultimate Crops.
+Downloaded from the Quaternius showcase mirror (github.com/trebeljahr/quaternius-showcase), then shrunk with scripts/optimize-models.mjs
+(animations, skins and shape keys removed; vertices welded and quantized).

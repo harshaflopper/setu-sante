@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="kn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Setu Sante · Design directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700;800&family=Noto+Serif+Kannada:wght@500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, 'Noto Sans Kannada', system-ui, sans-serif; background: #E9E9EB; color: #111; -webkit-font-smoothing: antialiased; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 40px 28px 80px; }
+  .page > h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .page > p { color: #555; margin-top: 6px; font-size: 15px; max-width: 760px; line-height: 1.5; }
+  .dir { margin-top: 56px; }
+  .dir-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .dir-head .tag { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #666; }
+  .dir-head h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .dir-head .why { color: #555; font-size: 14px; flex-basis: 100%; line-height: 1.5; max-width: 860px; }
+  .swatches { display: flex; gap: 8px; margin-top: 12px; }
+  .sw { width: 64px; }
+  .sw i { display: block; height: 34px; border-radius: 8px; border: 1px solid rgba(0,0,0,.08); }
+  .sw span { display: block; font-size: 10.5px; color: #666; margin-top: 4px; font-family: ui-monospace, monospace; }
+  .phones { display: flex; gap: 28px; margin-top: 22px; flex-wrap: wrap; }
+  .phone { width: 360px; height: 760px; border-radius: 44px; padding: 10px; background: #0b0b0c; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35); flex: none; }
+  .screen { width: 100%; height: 100%; border-radius: 35px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); font-family: var(--ui); }
+  .cap { font-size: 12px; color: #666; margin-top: 10px; text-align: center; width: 360px; }
+
+  /* ---------- shared screen parts ---------- */
+  .status { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 13px; font-weight: 600; position: relative; z-index: 3; }
+  .kn { font-family: var(--kn); }
+  .muted { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Screen A: add stock (camera) ---------- */
+  .cam { position: absolute; inset: 0; background: var(--cam); }
+  .cam .shelf { position: absolute; left: 0; right: 0; top: 150px; height: 360px; }
+  .cam .plank { position: absolute; left: -10px; right: -10px; height: 12px; background: var(--plank); }
+  .frame { position: absolute; border: 2px solid var(--detect); border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0,0,0,.18); }
+  .frame::after { content: ''; position: absolute; inset: -2px; border-radius: 14px; border: 2px solid var(--detect); opacity: .35; animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { inset: -8px; opacity: 0; } }
+  .chip { position: absolute; padding: 6px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; background: var(--chip); color: var(--chipInk); white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+  .chip small { display: block; font-weight: 500; font-size: 11px; opacity: .75; }
+  .camtop { position: absolute; top: 40px; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 6px 18px; z-index: 3; }
+  .pill { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--glass); color: var(--glassInk); backdrop-filter: blur(10px); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sheet); border-radius: 26px 26px 0 0; padding: 18px 18px 22px; box-shadow: 0 -12px 30px rgba(0,0,0,.18); z-index: 4; }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 14px; }
+  .found { display: flex; gap: 12px; align-items: center; }
+  .thumb { width: 54px; height: 54px; border-radius: 14px; background: var(--thumb); display: grid; place-items: center; flex: none; }
+  .found h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+  .found .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .fact { border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; background: var(--factBg); }
+  .fact b { display: block; font-size: 16px; font-weight: 800; }
+  .fact span { font-size: 11px; color: var(--muted); }
+  .fact.ask { border-style: dashed; }
+  .fact.ask b { color: var(--accent); }
+  .voice { margin-top: 14px; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: var(--voiceBg); }
+  .mic { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: var(--onAccent); display: grid; place-items: center; flex: none; position: relative; }
+  .mic::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--accent); opacity: .3; }
+  .wave { display: flex; gap: 3px; align-items: center; height: 26px; }
+  .wave i { width: 3px; border-radius: 3px; background: var(--accent); opacity: .85; animation: w 1.1s ease-in-out infinite; }
+  @keyframes w { 50% { transform: scaleY(.35); } }
+  .said { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+  .said em { font-style: normal; color: var(--muted); font-weight: 500; font-size: 12px; display: block; }
+  .counter { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); z-index: 3; }
+
+  /* ---------- Screen B: shop home ---------- */
+  .home { position: absolute; inset: 0; overflow: hidden; }
+  .home .scroll { position: absolute; inset: 40px 0 0 0; overflow: hidden; padding: 6px 18px 120px; }
+  .sign { display: flex; justify-content: space-between; align-items: flex-start; }
+  .sign h1 { font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+  .sign .live { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
+  .avatar { width: 40px; height: 40px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 800; }
+  .today { margin-top: 16px; border-radius: 22px; padding: 18px; background: var(--hero); color: var(--heroInk); position: relative; overflow: hidden; }
+  .today .lbl { font-size: 12px; opacity: .75; font-weight: 600; }
+  .today .big { font-family: var(--display); font-size: 40px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+  .today .row { display: flex; gap: 14px; margin-top: 10px; font-size: 12.5px; opacity: .9; }
+  .spark { position: absolute; right: 16px; bottom: 18px; display: flex; gap: 5px; align-items: flex-end; height: 44px; }
+  .spark i { width: 8px; border-radius: 3px; background: var(--heroInk); opacity: .28; }
+  .spark i:last-child { opacity: 1; }
+  .sec { margin-top: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+  .sec h4 { font-size: 15px; font-weight: 800; }
+  .sec a { font-size: 12.5px; color: var(--accent); font-weight: 700; text-decoration: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-top: 10px; }
+  .want { display: flex; gap: 12px; align-items: center; }
+  .want .n { font-family: var(--display); font-size: 28px; font-weight: 700; color: var(--accent); min-width: 34px; }
+  .want p { font-size: 13.5px; line-height: 1.35; font-weight: 600; }
+  .want p span { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
+  .btn { margin-left: auto; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 800; background: var(--accent); color: var(--onAccent); white-space: nowrap; }
+  .shelf2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .jar { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 6px 8px; text-align: center; }
+  .jar .lvl { height: 38px; width: 26px; margin: 2px auto 6px; border-radius: 7px; border: 1.5px solid var(--line2); position: relative; overflow: hidden; }
+  .jar .lvl i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--fill); }
+  .jar .lvl.low i { background: var(--warn); }
+  .jar b { font-size: 11.5px; display: block; font-weight: 700; }
+  .jar span { font-size: 10.5px; color: var(--muted); }
+  .dock { position: absolute; left: 14px; right: 14px; bottom: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; z-index: 5; }
+  .dock div { border-radius: 20px; padding: 14px; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+  .dock .primary { background: var(--accent); color: var(--onAccent); }
+  .dock .secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .dock small { display: block; font-size: 11px; font-weight: 600; opacity: .75; }
+  .udh { display: flex; justify-content: space-between; align-items: center; }
+  .udh b { font-family: var(--display); font-size: 22px; }
+
+  /* ---------- Direction 1: Ledger (ivory paper, ink, deep navy) ---------- */
+  .d1 { --bg:#F5F2EA; --ink:#17181B; --muted:#6B6A66; --line:#E2DDD1; --line2:#BDB6A6; --card:#FFFDF8; --accent:#1F3A5F; --onAccent:#F5F2EA;
+        --hero:#17181B; --heroInk:#F5F2EA; --live:#2E6B9E; --fill:#1F3A5F; --warn:#A23B2A;
+        --cam:#1B1C1E; --plank:#3A352D; --detect:#F5F2EA; --chip:#F5F2EA; --chipInk:#17181B; --glass:rgba(245,242,234,.16); --glassInk:#F5F2EA;
+        --sheet:#F5F2EA; --thumb:#E9E3D5; --factBg:#FFFDF8; --voiceBg:#ECE6D8;
+        --ui: Inter, 'Noto Sans Kannada', sans-serif; --kn:'Noto Serif Kannada', serif; --display: Fraunces, 'Noto Serif Kannada', serif; }
+  /* ---------- Direction 2: Counter Night (graphite, steel blue) ---------- */
+  .d2 { --bg:#0E1013; --ink:#EDEFF2; --muted:#8A919C; --line:#1F242B; --line2:#3A424D; --card:#15191E; --accent:#8DB4D8; --onAccent:#0E1013;
+        --hero:#15191E; --heroInk:#EDEFF2; --live:#8DB4D8; --fill:#8DB4D8; --warn:#D9807A;
+        --cam:#08090B; --plank:#262A30; --detect:#8DB4D8; --chip:#EDEFF2; --chipInk:#0E1013; --glass:rgba(255,255,255,.10); --glassInk:#EDEFF2;
+        --sheet:#15191E; --thumb:#1F242B; --factBg:#0E1013; --voiceBg:#1B2026;
+        --ui: Inter, 'Noto Sans Kannada', sans-serif; --kn:'Noto Sans Kannada', sans-serif; --display: Inter, 'Noto Sans Kannada', sans-serif; }
+  /* ---------- Direction 3: Khata Red (chalk white, charcoal, brick red like ledger lines and rubber stamps) ---------- */
+  .d3 { --bg:#FAFAF8; --ink:#1C1C1E; --muted:#6E6E73; --line:#E8E6E1; --line2:#C9C5BD; --card:#FFFFFF; --accent:#9E2B25; --onAccent:#FFFFFF;
+        --hero:#9E2B25; --heroInk:#FFFFFF; --live:#9E2B25; --fill:#2C2C2E; --warn:#9E2B25;
+        --cam:#161616; --plank:#34302B; --detect:#FFFFFF; --chip:#FFFFFF; --chipInk:#1C1C1E; --glass:rgba(255,255,255,.16); --glassInk:#FFFFFF;
+        --sheet:#FFFFFF; --thumb:#F3F1EC; --factBg:#FAFAF8; --voiceBg:#F6EFEE;
+        --ui: Inter, 'Noto Sans Kannada', sans-serif; --kn:'Noto Sans Kannada', sans-serif; --display: Inter, 'Noto Sans Kannada', sans-serif; }
+  .d3 .today .big, .d3 .sign h1 { letter-spacing: -0.03em; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Setu Sante: pick a look</h1>
+  <p>Three directions for the same two screens: <b>Add stock</b> (photo + one voice note) and the <b>shop's home</b>. Same layout, different look, so you compare only the feel. No purple, orange, yellow or bright AI colours. Pick one, or mix (for example the home of one and the camera of another).</p>
+  <div id="dirs"></div>
+</div>
+
+<template id="phones">
+  <div class="phones">
+    <div>
+      <div class="phone"><div class="screen">
+        <div class="cam">
+          <div class="shelf">
+            <div class="plank" style="top:250px"></div>
+            <!-- a steel kadai drawn as simple shapes -->
+            <svg style="position:absolute;left:92px;top:118px" width="180" height="140" viewBox="0 0 180 140">
+              <defs><linearGradient id="st" x1="0" x2="1"><stop offset="0" stop-color="#6d7178"/><stop offset=".45" stop-color="#d9dce0"/><stop offset=".6" stop-color="#f3f4f6"/><stop offset="1" stop-color="#7b8088"/></linearGradient></defs>
+              <ellipse cx="90" cy="38" rx="78" ry="16" fill="#9aa0a8"/>
+              <path d="M12 38 Q20 112 90 118 Q160 112 168 38 Z" fill="url(#st)"/>
+              <ellipse cx="90" cy="38" rx="72" ry="12" fill="#3d4148"/>
+              <path d="M2 40 q-8 -4 -2 -12 l14 4" stroke="#8d9299" stroke-width="7" fill="none" stroke-linecap="round"/>
+              <path d="M178 40 q8 -4 2 -12 l-14 4" stroke="#8d9299" stroke-width="7" fill="none" stroke-linecap="round"/>
+            </svg>
+            <!-- other things on the shelf, out of focus -->
+            <div style="position:absolute;left:14px;top:196px;width:52px;height:56px;border-radius:8px;background:#5a5f66;opacity:.55"></div>
+            <div style="position:absolute;right:12px;top:186px;width:44px;height:66px;border-radius:10px;background:#4a4f56;opacity:.55"></div>
+          </div>
+          <div class="frame" style="left:78px;top:252px;width:208px;height:150px"></div>
+          <div class="chip" style="left:96px;top:214px">Steel kadai · 2 L <small class="kn">ಸ್ಟೀಲ್ ಕಡಾಯಿ · 98% ಖಚಿತ</small></div>
+        </div>
+        <div class="status" style="color:#fff"><span>9:41</span><span>4G ▮▮▮</span></div>
+        <div class="camtop"><span class="pill">✕</span><span class="pill kn">ಸ್ಟಾಕ್ ಸೇರಿಸಿ</span><span class="pill">⚡</span></div>
+        <div class="counter"><span class="pill num">47 ವಸ್ತು · 22 ನಿಮಿಷ</span></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="found">
+            <div class="thumb"><svg width="34" height="26" viewBox="0 0 180 140"><path d="M12 38 Q20 112 90 118 Q160 112 168 38 Z" fill="#9aa0a8"/><ellipse cx="90" cy="38" rx="78" ry="14" fill="#6d7178"/></svg></div>
+            <div><h3 class="kn">ಸ್ಟೀಲ್ ಕಡಾಯಿ, 2 ಲೀ</h3><div class="sub">Steel kadai 2 L · ಹೊಸ ವಸ್ತು, ಕ್ಯಾಟಲಾಗ್‌ಗೆ ಸೇರುತ್ತದೆ</div></div>
+          </div>
+          <div class="facts">
+            <div class="fact"><b class="num">6</b><span class="kn">ಎಷ್ಟು</span></div>
+            <div class="fact"><b class="num">₹350</b><span class="kn">ಮಾರುವ ಬೆಲೆ</span></div>
+            <div class="fact ask"><b class="num">₹280?</b><span class="kn">ಕೊಂಡ ಬೆಲೆ</span></div>
+          </div>
+          <div class="voice">
+            <div class="mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></div>
+            <div style="flex:1">
+              <div class="wave"><i style="height:10px"></i><i style="height:20px;animation-delay:.1s"></i><i style="height:26px;animation-delay:.2s"></i><i style="height:14px;animation-delay:.3s"></i><i style="height:22px;animation-delay:.4s"></i><i style="height:9px;animation-delay:.5s"></i><i style="height:18px;animation-delay:.6s"></i></div>
+              <div class="said kn">“ಆರು ಇದೆ, ಮುನ್ನೂರ ಐವತ್ತಕ್ಕೆ ಮಾರ್ತೀನಿ”<em>“Six pieces, I sell at 350”</em></div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="cap">Add stock: point, the AI names it, say the rest once</div>
+    </div>
+
+    <div>
+      <div class="phone"><div class="screen"><div class="home">
+        <div class="status"><span>9:41</span><span>4G ▮▮▮</span></div>
+        <div class="scroll">
+          <div class="sign">
+            <div><h1 class="kn">ಶ್ರೀ ರಾಮು ಕಿರಾಣಿ</h1><div class="live"><span class="dot"></span><span class="kn">ಕಲ್ಲಹಳ್ಳಿ ಬಸ್ ನಿಲ್ದಾಣದ ಪಕ್ಕ · ಲೈವ್</span></div></div>
+            <div class="avatar kn">ರಾ</div>
+          </div>
+          <div class="today">
+            <div class="lbl kn">ಇಂದಿನ ಮಾರಾಟ</div>
+            <div class="big num">₹4,860</div>
+            <div class="row kn"><span>23 ಬಿಲ್</span><span>· ಲಾಭ ₹910</span><span>· ಉದ್ರಿ ₹640</span></div>
+            <div class="spark"><i style="height:18px"></i><i style="height:26px"></i><i style="height:14px"></i><i style="height:30px"></i><i style="height:22px"></i><i style="height:34px"></i><i style="height:40px"></i></div>
+          </div>
+          <div class="sec"><h4 class="kn">ಹತ್ತಿರದ ಜನ ಕೇಳುತ್ತಿರುವುದು</h4><a class="kn">ಎಲ್ಲಾ</a></div>
+          <div class="card want">
+            <div class="n num">12</div>
+            <p class="kn">ಜನ ಸೊಳ್ಳೆ ಬತ್ತಿ ಹುಡುಕಿದರು<span>ನಿಮ್ಮಲ್ಲಿ ಇಲ್ಲ · 1 ಕಿ.ಮೀ ಒಳಗೆ ಯಾರಲ್ಲೂ ಇಲ್ಲ</span></p>
+            <div class="btn kn">ತಂದಿದ್ದೇನೆ</div>
+          </div>
+          <div class="sec"><h4 class="kn">ಕಪಾಟು</h4><a class="kn">ಸ್ಟಾಕ್ ನೋಡಿ</a></div>
+          <div class="shelf2">
+            <div class="jar"><div class="lvl"><i style="height:80%"></i></div><b class="kn">ಅಕ್ಕಿ</b><span class="num">42 kg</span></div>
+            <div class="jar"><div class="lvl low"><i style="height:14%"></i></div><b class="kn">ಸಕ್ಕರೆ</b><span class="num">3 kg</span></div>
+            <div class="jar"><div class="lvl"><i style="height:55%"></i></div><b class="kn">ತೊಗರಿ</b><span class="num">11 kg</span></div>
+            <div class="jar"><div class="lvl low"><i style="height:20%"></i></div><b class="kn">ಎಣ್ಣೆ</b><span class="num">4 L</span></div>
+          </div>
+          <div class="sec"><h4 class="kn">ಉದ್ರಿ</h4><a class="kn">ಖಾತೆ</a></div>
+          <div class="card udh"><div><b class="num">₹6,420</b><div class="muted kn" style="font-size:12px">9 ಜನರಿಂದ ಬರಬೇಕು · 3 ಜನಕ್ಕೆ ಇಂದು ನೆನಪಿನ SMS</div></div><div class="btn kn">ಕಳಿಸಿ</div></div>
+        </div>
+        <div class="dock">
+          <div class="primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="kn">ಬಿಲ್ ಫೋಟೋ<small>Bill photo</small></span></div>
+          <div class="secondary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span class="kn">ಹೇಳಿ<small>Speak</small></span></div>
+        </div>
+      </div></div></div>
+      <div class="cap">Shop home: today, what people want, the shelf, udhaar</div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const DIRS = [
+    { cls: 'd1', tag: 'Direction 1', name: 'Ledger', why: 'Warm ivory paper, ink-black and one deep navy. A serif for headings and Kannada, like a printed account book or a good newspaper. Calm, trustworthy, feels Indian without any cartoon. Matches the Daily Shop Newspaper naturally.',
+      sw: [['#F5F2EA','paper'],['#17181B','ink'],['#1F3A5F','navy'],['#A23B2A','low stock'],['#FFFDF8','card']] },
+    { cls: 'd2', tag: 'Direction 2', name: 'Counter Night', why: 'Graphite dark with a soft steel blue. Feels like a premium camera app; photos and the live camera look best on dark. Easy on the eyes in a dim shop. Risk: dark screens can feel less friendly to older users in daylight.',
+      sw: [['#0E1013','graphite'],['#15191E','card'],['#EDEFF2','text'],['#8DB4D8','steel blue'],['#D9807A','low stock']] },
+    { cls: 'd3', tag: 'Direction 3', name: 'Khata Red', why: 'Chalk white and charcoal, with one brick red taken from the red lines of a khata book and a shop rubber stamp. Sharp and bold, very readable in sunlight. Red is used only for the main button and money.',
+      sw: [['#FAFAF8','chalk'],['#1C1C1E','charcoal'],['#9E2B25','brick red'],['#2C2C2E','fill'],['#FFFFFF','card']] },
+  ];
+  const tpl = document.getElementById('phones').innerHTML;
+  document.getElementById('dirs').innerHTML = DIRS.map(d => `
+    <section class="dir ${d.cls}">
+      <div class="dir-head"><span class="tag">${d.tag}</span><h2>${d.name}</h2><p class="why">${d.why}</p></div>
+      <div class="swatches">${d.sw.map(([c, n]) => `<div class="sw"><i style="background:${c}"></i><span>${n}</span></div>`).join('')}</div>
+      ${tpl}
+    </section>`).join('');
+</script>
+</body>
+</html>

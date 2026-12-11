@@ -9,15 +9,27 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "next": "14.2.3",
+    "@elevenlabs/react": "^1.18.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "eslint-config-next": "^14.2.35",
+    "framer-motion": "^11.18.2",
+    "html5-qrcode": "^2.3.8",
+    "lucide-react": "^0.378.0",
+    "maplibre-gl": "^4.7.1",
+    "next": "^14.2.35",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "lucide-react": "^0.378.0",
-    "html5-qrcode": "^2.3.8"
+    "three": "^0.171.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "autoprefixer": "^10.4.19",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.3"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

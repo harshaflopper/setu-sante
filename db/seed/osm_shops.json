@@ -1,0 +1,111 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.4 2390de5a",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-08T18:33:16Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 1039027121,
+  "lat": 13.3392836,
+  "lon": 77.1040248,
+  "tags": {
+    "amenity": "pharmacy",
+    "name": "Padmashre medicals",
+    "name:kn": "ಪದ್ಮಶ್ರೀ ಔಷದಿ ಅಂಗಡಿ"
+  }
+},
+{
+  "type": "node",
+  "id": 4152641279,
+  "lat": 13.3322772,
+  "lon": 77.1128231,
+  "tags": {
+    "addr:district": "Tumakuru",
+    "addr:full": "S.S.Puram Main Road",
+    "addr:postcode": "572101",
+    "addr:state": "Karnataka",
+    "amenity": "hospital",
+    "name": "Kasturba Hospital, Tumakuru",
+    "name:kn": "ಕಸ್ತೂರಬಾ ಆಸ್ಪತ್ರೆ",
+    "shop": "variety_store",
+    "source": "OpenGovernmentData"
+  }
+},
+{
+  "type": "node",
+  "id": 4152658322,
+  "lat": 13.3380023,
+  "lon": 77.1049543,
+  "tags": {
+    "name": "Reliance Fresh",
+    "name:kn": "ರಿಲಯನ್ಸ್ ಫ್ರೆಷ್",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 4794996858,
+  "lat": 13.3269924,
+  "lon": 77.1171985,
+  "tags": {
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "node",
+  "id": 11360306586,
+  "lat": 13.3197673,
+  "lon": 77.0944979,
+  "tags": {
+    "check_date": "2023-11-18",
+    "name": "Maruthi Home Needs",
+    "shop": "convenience"
+  }
+},
+{
+  "type": "node",
+  "id": 13450242530,
+  "lat": 13.3287785,
+  "lon": 77.1225119,
+  "tags": {
+    "brand": "More",
+    "brand:wikidata": "Q6910891",
+    "name": "More",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "way",
+  "id": 414060340,
+  "center": {
+    "lat": 13.3187774,
+    "lon": 77.1275730
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Sankranthi",
+    "name:kn": "ಸಂಕ್ರಾಂತಿ",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "way",
+  "id": 414061053,
+  "center": {
+    "lat": 13.3366374,
+    "lon": 77.1192818
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Adishwar",
+    "name:kn": "ಅದಿಶ್ವರ್",
+    "shop": "electronics"
+  }
+}
+
+  ]
+}

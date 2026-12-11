@@ -1,0 +1,34 @@
+import { rpc, select, insert, uuidRe } from '@/lib/server/db';
+import { json, route, need } from '@/lib/server/http';
+
+// GET /api/search?q=sugar&lat=..&lng=..&device=..&item=<uuid>&log=1
+export const GET = route(async (req) => {
+  const p = req.nextUrl.searchParams;
+  const lat = Number(p.get('lat')), lng = Number(p.get('lng'));
+  need(isFinite(lat) && isFinite(lng), 'lat and lng needed');
+  const q = (p.get('q') || '').trim();
+  let itemId = p.get('item');
+  let matches = [];
+  if (!itemId) {
+    need(q.length > 0, 'Type what you need');
+    matches = await rpc('ss_match_items', { q, lim: 6 });
+    if (matches[0] && matches[0].score >= 0.45) itemId = matches[0].id;
+  }
+  if (!itemId || !uuidRe.test(itemId)) return json({ item: null, matches, shops: [], request: null });
+
+  const [[item], shops, reqs] = await Promise.all([
+    select(`ss_items?id=eq.${itemId}&select=id,slug,name,name_kn,unit,category,icon,mrp`),
+    rpc('ss_search_nearby', { p_item: itemId, p_lat: lat, p_lng: lng, p_radius: 15000 }),
+    select(`ss_requests?item_id=eq.${itemId}&status=eq.open&select=id,asks,lat,lng,created_at`),
+  ]);
+  const near = reqs
+    .map((r) => ({ ...r, d: Math.hypot((r.lat - lat) * 111000, (r.lng - lng) * 108000) }))
+    .filter((r) => r.d < 3000)
+    .sort((a, b) => a.d - b.d)[0] || null;
+
+  if (p.get('log') !== '0') {
+    insert('ss_searches', [{ device_id: p.get('device') || null, query: q || item?.name || '', item_id: itemId, lat, lng,
+      found: shops.length > 0, shops_found: shops.length }], { returning: false }).catch(() => {});
+  }
+  return json({ item, matches, shops, request: near ? { id: near.id, asks: near.asks } : null });
+});

@@ -1,0 +1,84 @@
+// Gemini REST helper: structured JSON out of text, images or audio.
+import 'server-only';
+
+// Main model first. Others are backups: they start when the one before fails, or after `hedgeMs` if it is slow.
+const MODELS = ['gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+function bodyFor(model, body) {
+  if (model.startsWith('gemini-2.5')) return body;
+  return { ...body, generationConfig: { ...body.generationConfig, thinkingConfig: /^gemini-3/.test(model) ? { thinkingLevel: 'low' } : undefined } };
+}
+
+/**
+ * parts: [{ text }, { inline_data: { mime_type, data } }]
+ * schema: Gemini responseSchema (OpenAPI subset). Returns the parsed JSON.
+ * Staggered race: first good answer wins, the rest are cancelled. Gemini often answers "high demand";
+ * a village shopkeeper should not wait 30 s for one busy model.
+ */
+export async function geminiJSON({ system, parts, schema, timeoutMs = 45000, models = MODELS, hedgeMs = 5000 }) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error('GEMINI_API_KEY missing');
+  const body = {
+    ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: 'application/json',
+      ...(schema ? { responseSchema: schema } : {}),
+      thinkingConfig: { thinkingBudget: 0 },
+    },
+  };
+
+  return new Promise((resolve, reject) => {
+    const ctrls = [];
+    const timers = [];
+    let next = 0, running = 0, done = false, lastErr = null;
+    const finish = (fn, v) => {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      ctrls.forEach((c) => c.abort());
+      fn(v);
+    };
+    const launch = () => {
+      if (done || next >= models.length) return;
+      const model = models[next++];
+      const ctrl = new AbortController();
+      ctrls.push(ctrl);
+      running++;
+      let settled = false;
+      timers.push(setTimeout(() => ctrl.abort(), timeoutMs));
+      timers.push(setTimeout(() => { if (!settled) launch(); }, hedgeMs)); // still waiting: start the next model too
+      fetch(`${BASE}/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(bodyFor(model, body)),
+        signal: ctrl.signal,
+        cache: 'no-store',
+      })
+        .then(async (res) => {
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `Gemini ${res.status}`);
+          const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+          finish(resolve, JSON.parse(text));
+        })
+        .catch((e) => {
+          settled = true;
+          if (done) return;
+          if (e.name !== 'AbortError') console.warn('[gemini]', model, e.message);
+          lastErr = e.name === 'AbortError' ? new Error('AI took too long. Try again.') : e;
+          running--;
+          if (next < models.length) launch(); // failed fast: do not wait for the hedge timer
+          else if (running === 0) finish(reject, lastErr);
+        });
+    };
+    launch();
+  });
+}
+
+export function mediaPart(dataUrl) {
+  const m = /^data:([^,]+?);base64,(.*)$/s.exec(dataUrl || '');
+  if (!m) throw new Error('Expected a base64 data URL');
+  return { inline_data: { mime_type: m[1].split(';')[0], data: m[2] } };
+}

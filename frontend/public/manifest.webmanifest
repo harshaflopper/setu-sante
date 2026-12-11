@@ -1,0 +1,9 @@
+{
+  "name": "Setu Sante · ಸೇತು ಸಂತೆ",
+  "short_name": "Setu Sante",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F1F6FB",
+  "theme_color": "#C6DEF1",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

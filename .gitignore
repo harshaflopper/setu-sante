@@ -24,3 +24,9 @@ npm-debug.log*
 yarn-debug.log*
 .DS_Store
 Thumbs.db
+
+# shop codes for the demo shops (local only)
+*.local.txt
+
+# production check build
+frontend/.next-*/

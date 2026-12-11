@@ -1,4 +1,4 @@
-# DUKANDAR APP DEVELOPMENT RULES & DESIGN PRINCIPLES
+cd  # DUKANDAR APP DEVELOPMENT RULES & DESIGN PRINCIPLES
 
 ## 1. Mindset Principle
 - **Think as an Indian Village Dukandar (Kirana Shopkeeper)**: Always design features, workflows, and voice interfaces from the perspective of a rural or semi-urban shopkeeper in India. 

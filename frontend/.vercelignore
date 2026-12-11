@@ -1,0 +1,6 @@
+_archive
+.next
+.next-*
+node_modules
+.env*
+*.local.txt
