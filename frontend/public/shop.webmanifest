@@ -1,0 +1,11 @@
+{
+  "name": "Setu Sante Shop · ಸೇತು ಸಂತೆ ಅಂಗಡಿ",
+  "short_name": "ಅಂಗಡಿ",
+  "id": "/shop",
+  "start_url": "/shop",
+  "scope": "/shop",
+  "display": "standalone",
+  "background_color": "#F1F6FB",
+  "theme_color": "#C6DEF1",
+  "icons": [{ "src": "/icon-shop.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

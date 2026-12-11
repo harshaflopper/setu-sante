@@ -15,7 +15,7 @@ import { daysUntil, photoUrl, qtyText } from '@/lib/inventory';
 import { CountUp, SPRING, setLiveRest } from '@/components/ui/kit';
 import { VoiceCall } from './VoiceCall';
 
-export function HomeNow({ shop, version, onCalc, onBill, onAdd, onSpeak }) {
+export function HomeNow({ shop, version, empty, onCalc, onBill, onAdd, onSpeak }) {
   const { t, pick, lang } = useT();
   const toast = useToast();
   const [data, setData] = useState(null);
@@ -69,6 +69,16 @@ export function HomeNow({ shop, version, onCalc, onBill, onAdd, onSpeak }) {
 
   return (
     <div className="px-4 pb-28">
+      {/* a new shop with nothing on the shelf yet: one clear first job */}
+      {empty && (
+        <button onClick={onAdd} className="mb-3 flex w-full items-center gap-4 rounded-[24px] bg-pr p-5 text-left text-white active:scale-[.98]">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white/15"><Icon name="PackagePlus" size={26} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[18px] font-bold leading-tight">{t('fd_title')}</span>
+            <span className="mt-1 block text-[13.5px] leading-snug text-white/75">{t('fd_sub')}</span>
+          </span>
+        </button>
+      )}
       {/* today's sales on a band of monsoon sky: the one number a shopkeeper checks */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
         className="mt-2 flex items-end justify-between rounded-[26px] bg-sky-light px-5 py-4 text-fg">

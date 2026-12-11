@@ -9,7 +9,7 @@ import { BadRequest } from './http';
 // joins by typing that code (5 wrong tries lock it for 15 minutes). The owner can make a new code from Shop details.
 
 const PEPPER = process.env.SS_SERVER_KEY || '';
-const sha = (s) => createHash('sha256').update(`${PEPPER}:${s}`).digest('hex');
+export const sha = (s) => createHash('sha256').update(`${PEPPER}:${s}`).digest('hex');
 
 export class NotOwner extends Error {
   constructor(msg = 'This phone is not linked to this shop', code = 'need_code') { super(msg); this.status = 401; this.code = code; }
@@ -39,8 +39,8 @@ export async function ownShop(req, shopKey) {
   return getShop(id);
 }
 
-const newCode = () => String(randomInt(0, 10000)).padStart(4, '0');
-async function addKey(shopId, device) {
+export const newCode = () => String(randomInt(0, 10000)).padStart(4, '0');
+export async function addKey(shopId, device) {
   const key = randomBytes(24).toString('base64url');
   await insert('ss_shop_keys', [{ shop_id: shopId, key_hash: sha(key), device: device ? String(device).slice(0, 80) : null }], { returning: false });
   return key;

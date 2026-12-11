@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/lib/i18n';
 import { api, deviceId, saveShopKey, vibrate } from '@/lib/client';
 
-export function JoinShop({ slug, shops = [], onJoined, onSwitch }) {
+export function JoinShop({ slug, shops = [], onJoined, onSwitch, onBack }) {
   const { t, pick } = useT();
   const [code, setCode] = useState('');
   const [err, setErr] = useState(null);
@@ -35,6 +35,7 @@ export function JoinShop({ slug, shops = [], onJoined, onSwitch }) {
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col bg-d-bg px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-10 text-fg">
       <div className="flex items-center gap-3">
+        {onBack && <button onClick={onBack} aria-label="Back" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-d-1 shadow-e1 active:bg-d-2"><Icon name="ArrowLeft" size={20} /></button>}
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-pr text-[19px] font-bold text-white">{(pick(shop?.name, shop?.name_kn) || 'ಸೇ').slice(0, 1)}</span>
         <div className="min-w-0">
           <div className="truncate text-[18px] font-bold">{shop ? pick(shop.name, shop.name_kn) : slug}</div>

@@ -17,6 +17,7 @@ import { BillFlow } from './BillFlow';
 import { CalcBill } from './CalcBill';
 import { Settings } from './Settings';
 import { JoinShop } from './JoinShop';
+import { AskShop, AskWaiting, ShopStart, pendingRequest } from './AskShop';
 
 export default function ShopApp() {
   const { t, pick, lang, setLang } = useT();
@@ -36,18 +37,33 @@ export default function ShopApp() {
   const [livePing, setLivePing] = useState(null);
   const [pending, setPending] = useState(0);
   const stockIds = useRef(new Map());
+  const [stockN, setStockN] = useState(null);
 
-  // shop from ?shop=slug, else last used, else the demo kirana
+  // shop from ?shop=slug, else the last one this phone ran, else a request still waiting, else the start screen.
+  // A new phone never opens someone else's shop by itself.
+  const [gate, setGate] = useState(null); // null | 'start' | 'ask' | 'waiting'
+  const [req, setReq] = useState(null);
   useEffect(() => {
     const p = new URLSearchParams(location.search).get('shop');
-    setSlug(p || localStorage.getItem('ss_shop') || 'ramu-kirana');
+    const saved = localStorage.getItem('ss_shop');
+    const waiting = pendingRequest();
+    if (p) setSlug(p);
+    else if (waiting) { setReq(waiting); setGate('waiting'); }
+    else if (saved) setSlug(saved);
+    else setGate('start');
     api('shops?lat=13.3205&lng=77.1245&radius=20000').then(setAllShops).catch(() => {});
   }, []);
+  const approved = (r) => {
+    if (r.key) saveShopKey({ shop_id: r.shop_id, slug: r.slug, key: r.key });
+    localStorage.removeItem('ss_req'); setReq(null); setGate(null);
+    toast({ title: t('ak_open'), body: t('ak_open_s'), icon: 'PartyPopper', ms: 6000 });
+    setSlug(r.slug);
+  };
   // only a phone linked to the shop can open it: the first phone ever is linked by itself, any other types the shop code
   const [join, setJoin] = useState(false);
   const claiming = useRef({});
   const openShop = useCallback(async (sl) => {
-    setHome(null); setShop(null); setJoin(false);
+    setHome(null); setShop(null); setJoin(false); setStockN(null);
     if (!useShopKey(sl)) {
       try {
         // one claim per shop at a time (React may start this twice): a second claim would replace the code just shown
@@ -72,7 +88,7 @@ export default function ShopApp() {
   const loadHome = useCallback(() => {
     if (!shop) return;
     api(`shop/${shop.id}/home`).then(setHome).catch(() => {});
-    api(`shop/${shop.id}/stock`).then((rows) => { stockIds.current = new Map(rows.map((r) => [r.item.id, Number(r.qty)])); }).catch(() => {});
+    api(`shop/${shop.id}/stock`).then((rows) => { stockIds.current = new Map(rows.map((r) => [r.item.id, Number(r.qty)])); setStockN(rows.length); }).catch(() => {});
   }, [shop]);
   useEffect(() => { loadHome(); }, [loadHome, version]);
   const refresh = () => setVersion((v) => v + 1);
@@ -114,7 +130,10 @@ export default function ShopApp() {
     });
   }, [shop]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (join) return <JoinShop slug={slug} shops={allShops} onJoined={() => openShop(slug)} onSwitch={(sl) => (sl === slug ? openShop(sl) : setSlug(sl))} />;
+  if (gate === 'start') return <ShopStart shops={allShops} onAsk={() => setGate('ask')} onPick={(sl) => { setGate(null); setSlug(sl); }} />;
+  if (gate === 'ask') return <AskShop onBack={() => setGate('start')} onSent={(r) => { setReq(r); setGate('waiting'); }} />;
+  if (gate === 'waiting' && req) return <AskWaiting req={req} onApproved={approved} onAgain={(ask) => { setReq(null); setGate(ask ? 'ask' : 'start'); }} />;
+  if (join) return <JoinShop slug={slug} shops={allShops} onJoined={() => openShop(slug)} onSwitch={(sl) => (sl === slug ? openShop(sl) : setSlug(sl))} onBack={() => { localStorage.removeItem('ss_shop'); setJoin(false); setSlug(null); setGate('start'); }} />;
   if (!shop) return <div className="fixed inset-0 grid place-items-center bg-d-bg"><span className="h-8 w-8 animate-spin rounded-full border-[3px] border-pr border-t-transparent" /></div>;
   const pendingRes = home?.reservations?.filter((r) => r.status === 'pending').length || 0;
   const tabs = [['home', 'House', t('iv_home'), pendingRes], ['stock', 'LayoutGrid', t('iv_shelf')], ['khata', 'BookOpen', t('t_khata')], ['paper', 'Newspaper', t('pp_tab')]];
@@ -137,7 +156,7 @@ export default function ShopApp() {
 
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-            {tab === 'home' && <HomeNow shop={shop} version={version} onCalc={() => setCalc(true)} onBill={() => setFlow('chit')} onAdd={() => setAdding(true)} onSpeak={() => setFlow('voice')} />}
+            {tab === 'home' && <HomeNow shop={shop} version={version} empty={stockN === 0} onCalc={() => setCalc(true)} onBill={() => setFlow('chit')} onAdd={() => setAdding(true)} onSpeak={() => setFlow('voice')} />}
             {tab === 'stock' && <Shelf shop={shop} version={version} onAdd={(m) => setAdding(m || true)} onChanged={refresh} />}
             {tab === 'khata' && <KhataTab shop={shop} version={version} onChanged={refresh} />}
             {tab === 'paper' && <Paper shop={shop} onAdd={() => setAdding(true)} />}
