@@ -11,7 +11,7 @@ import { BadRequest, need } from './http';
 // For now every request is accepted at once (the pitch says the team checks it; set SS_AUTO_APPROVE=off to need /team).
 const AUTO = process.env.SS_AUTO_APPROVE !== 'off';
 
-export const CATEGORIES = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'utensils', 'general'];
+export const CATEGORIES = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'utensils', 'bakery', 'stationery', 'general'];
 const PHOTO_MAX = 600_000; // a compressed signboard photo is ~60-150 KB as a data URL
 
 const clean = (v, n = 80) => (v == null ? null : String(v).replace(/\s+/g, ' ').trim().slice(0, n) || null);

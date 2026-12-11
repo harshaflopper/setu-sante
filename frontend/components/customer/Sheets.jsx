@@ -29,7 +29,7 @@ export function ReserveModal({ open, onClose, shop, item, onDone }) {
   return (
     <Modal open={open} onClose={onClose} title={t('reserve_title')}>
       <div className="flex items-center gap-3 rounded-[20px] bg-d-2 p-3.5">
-        <div className="grid h-14 w-14 place-items-center rounded-2xl bg-d-2 text-fg"><ItemIcon icon={item.icon} size={46} /></div>
+        <div className="grid h-14 w-14 place-items-center rounded-2xl bg-d-2 text-fg"><ItemIcon icon={item.icon} id={item.id} size={46} /></div>
         <div className="min-w-0">
           <div className="font-semibold">{pick(item.name, item.name_kn)}</div>
           <div className="truncate text-[13px] text-fg-3">{pick(shop.name, shop.name_kn)}{p ? ` · ${p.v}/${p.u}` : ''}</div>
@@ -119,7 +119,7 @@ export function Inbox({ open, onClose, data, onShowShop }) {
         )) : <Empty t={t} />)}
         {tab === 'a' && (asks.length ? asks.map((r) => (
           <div key={r.id} className="flex items-center gap-3 rounded-[20px] bg-d-1 p-3.5 ring-1 ring-black/[.06]">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-d-2 text-fg-2"><ItemIcon icon={r.item?.icon} size={40} /></div>
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-d-2 text-fg-2"><ItemIcon icon={r.item?.icon} id={r.item?.id} size={40} /></div>
             <div className="min-w-0 flex-1">
               <div className="font-semibold">{pick(r.item?.name, r.item?.name_kn)}</div>
               <div className="text-[13px] text-fg-3">{r.status === 'fulfilled' ? pick(r.shop?.name, r.shop?.name_kn) : t('others_asked', { n: r.asks })}</div>
@@ -129,7 +129,7 @@ export function Inbox({ open, onClose, data, onShowShop }) {
         )) : <Empty t={t} />)}
         {tab === 'k' && (keeps.length ? keeps.map((r) => (
           <button key={r.id} onClick={() => r.shop && onShowShop(r.shop)} className="flex items-center gap-3 rounded-[20px] bg-d-1 p-3.5 text-left ring-1 ring-black/[.06]">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-d-2 text-fg-2"><ItemIcon icon={r.item?.icon} size={40} /></div>
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-d-2 text-fg-2"><ItemIcon icon={r.item?.icon} id={r.item?.id} size={40} /></div>
             <div className="min-w-0 flex-1">
               <div className="font-semibold">{pick(r.item?.name, r.item?.name_kn)} · {Number(r.qty)} {r.item?.unit}</div>
               <div className="truncate text-[13px] text-fg-3">{pick(r.shop?.name, r.shop?.name_kn)}</div>

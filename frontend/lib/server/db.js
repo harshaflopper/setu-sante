@@ -56,4 +56,9 @@ export async function update(path, patch) {
   return handle(res);
 }
 
+export async function remove(path) {
+  const res = await fetch(`${URL}/${path}`, { method: 'DELETE', headers: headers({ Prefer: 'return=minimal' }), cache: 'no-store' });
+  return handle(res);
+}
+
 export const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

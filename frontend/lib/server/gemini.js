@@ -16,9 +16,23 @@ function bodyFor(model, body) {
  * Staggered race: first good answer wins, the rest are cancelled. Gemini often answers "high demand";
  * a village shopkeeper should not wait 30 s for one busy model.
  */
+// Several keys: GEMINI_API_KEY, GEMINI_API_KEY_2, GEMINI_API_KEY_3 ... (or GEMINI_API_KEYS=a,b,c).
+// When one key is out of quota or failing, the next key takes the same request at once.
+export function geminiKeys() {
+  const env = process.env;
+  const list = [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS || '').split(',')];
+  for (let i = 2; i <= 9; i++) list.push(env[`GEMINI_API_KEY_${i}`]);
+  return [...new Set(list.map((k) => (k || '').trim()).filter(Boolean))];
+}
+let turn = 0; // spread calls over the keys so one key does not hit its limit first
+
 export async function geminiJSON({ system, parts, schema, timeoutMs = 45000, models = MODELS, hedgeMs = 5000 }) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error('GEMINI_API_KEY missing');
+  const keys = geminiKeys();
+  if (!keys.length) throw new Error('GEMINI_API_KEY missing');
+  const start = turn++ % keys.length;
+  const order = keys.map((_, i) => keys[(start + i) % keys.length]);
+  // every model with the first key, then every model with the next key, and so on
+  const tries = order.flatMap((key) => models.map((model) => ({ model, key })));
   const body = {
     ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
     contents: [{ role: 'user', parts }],
@@ -42,8 +56,8 @@ export async function geminiJSON({ system, parts, schema, timeoutMs = 45000, mod
       fn(v);
     };
     const launch = () => {
-      if (done || next >= models.length) return;
-      const model = models[next++];
+      if (done || next >= tries.length) return;
+      const { model, key } = tries[next++];
       const ctrl = new AbortController();
       ctrls.push(ctrl);
       running++;
@@ -69,7 +83,7 @@ export async function geminiJSON({ system, parts, schema, timeoutMs = 45000, mod
           if (e.name !== 'AbortError') console.warn('[gemini]', model, e.message);
           lastErr = e.name === 'AbortError' ? new Error('AI took too long. Try again.') : e;
           running--;
-          if (next < models.length) launch(); // failed fast: do not wait for the hedge timer
+          if (next < tries.length) launch(); // failed fast: do not wait for the hedge timer
           else if (running === 0) finish(reject, lastErr);
         });
     };

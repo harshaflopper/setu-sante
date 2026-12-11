@@ -72,6 +72,9 @@ function fits(items, amount, mult) {
       if (Math.abs(n - Math.round(n)) < 0.001 && n > 0.999 && n < 24.001) {
         const k = Math.round(n);
         out.push({ it, qty: k, rate: p, fit: k === 1 ? 10 : k <= 5 ? 7 : 5 });
+      } else if (!mult && Math.abs(p - amount) <= Math.max(5, amount * 0.15)) {
+        // typed 150, the plate is 160: still offer it, at its own price (the shopkeeper may have rounded or misremembered)
+        out.push({ it, qty: 1, rate: p, near: true, fit: 4 - Math.abs(p - amount) / Math.max(1, amount) * 10 });
       }
     }
   }
@@ -79,10 +82,32 @@ function fits(items, amount, mult) {
   return out;
 }
 
+// Things that go together in any Indian shop. Used only until this shop's own bills show what goes with what.
+const PAIRS = [
+  [/plate|thali|tatte/, /tumbler|glass|lota|bowl|katori|spoon|chamach/], [/cooker/, /gasket|whistle|kadai|ladle|spoon/],
+  [/kadai|pan|tawa/, /ladle|spatula|sautu|spoon/], [/bucket/, /mug|chombu/], [/lamp|deepa|diya|aarti|pancharathi/, /wick|batti|oil|plate|bell|kalasha/],
+  [/kalasha|chombu|kalash/, /plate|lamp|tray/], [/pen\b|ball pen/, /notebook|pencil|refill|eraser/], [/notebook|book/, /pen|pencil|eraser|geometry/],
+  [/pencil/, /eraser|sharpener|scale/], [/bread/, /butter|jam|milk|egg/], [/puff/, /tea|coffee|juice|cream roll/], [/pastry|cake/, /candle|puff/],
+  [/bulb|led|tube/, /holder|switch|wire|tape/], [/switch|plug|socket/, /wire|tape|board|screw/], [/wire/, /tape|switch|plug/],
+  [/rice|akki/, /dal|bele|oil|salt/], [/tea|chai|tea powder/, /sugar|milk|biscuit/], [/sugar/, /tea|coffee|milk/], [/atta|wheat/, /oil|salt|ghee/],
+  [/noodles|maggi/, /biscuit|chocolate|ketchup/], [/soap/, /paste|shampoo|detergent/], [/paste|toothpaste/, /brush|soap/],
+  [/thermometer/, /paracetamol|mask|sanitizer/], [/bandage|band-aid|cotton/, /dettol|antiseptic|savlon/], [/pipe|elbow/, /tee|coupling|solvent|tape/],
+];
+function seedTogether(items) {
+  const out = {};
+  const nm = (i) => `${i.name} ${i.name_kn || ''}`.toLowerCase();
+  for (const a of items) for (const [x, y] of PAIRS) {
+    const ax = x.test(nm(a)), ay = y.test(nm(a));
+    if (!ax && !ay) continue;
+    for (const b of items) if (b.item_id !== a.item_id && (ax ? y : x).test(nm(b))) (out[a.item_id] ||= {})[b.item_id] = 0.35;
+  }
+  return out;
+}
+
 /** How likely this item is now: bought with what is already in the bill, by this customer, at this hour, often. */
 function likely(id, ctx) {
   let tg = 0;
-  for (const a of ctx.inBill) tg = Math.max(tg, ctx.together[a]?.[id] || 0);
+  for (const a of ctx.inBill) tg = Math.max(tg, ctx.together[a]?.[id] || ctx.seed[a]?.[id] || 0);
   const hrs = ctx.hour[id];
   const hr = hrs ? Math.min(1, (hrs[ctx.h] + 0.5 * (hrs[(ctx.h + 23) % 24] + hrs[(ctx.h + 1) % 24])) / Math.max(1, ...hrs)) : 0;
   const pp = (ctx.pop[id] || 0) / ctx.maxPop;
@@ -108,14 +133,16 @@ export function CalcBill({ open, shop, onClose, onDone }) {
   const [sale, setSale] = useState(null);
   const [stockAfter, setStockAfter] = useState([]);
   const [newName, setNewName] = useState('');
-  const [armed, setArmed] = useState(false);
+  const [upi, setUpi] = useState(shop.upi_id || '');
   const listRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
-    setLines([]); setDisc(0); setEntry(EMPTY); setPerson(null); setSheet(null); setPay('cash'); setGave(null);
+    let draft = null;
+    try { draft = JSON.parse(localStorage.getItem(`ss_draft_${shop.id}`) || 'null'); } catch {}
+    setLines(draft?.lines || []); setDisc(draft?.disc || 0); setEntry(EMPTY); setPerson(draft?.person || null); setSheet(null); setPay('cash'); setGave(null);
     setSale(null); setStockAfter([]); setNewName(''); setData(null);
-    api(`shop/${shop.id}/calc`).then((d) => setData({ ...d, items: d.items.map((i) => ({ ...i, stock: i.qty })) }))
+    api(`shop/${shop.id}/calc`).then((d) => { const items = d.items.map((i) => ({ ...i, stock: i.qty })); setData({ ...d, items, seed: seedTogether(items) }); })
       .catch((e) => toast({ title: t('error'), body: e.message, tone: 'bad' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -123,7 +150,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
   const amount = Number(entry.d) || 0;
   const inBill = useMemo(() => new Set(lines.map((l) => l.item_id).filter(Boolean)), [lines]);
   const ctx = useMemo(() => data && ({
-    inBill, together: data.together, hour: data.hour, pop: data.pop, person,
+    inBill, together: data.together || {}, seed: data.seed || {}, hour: data.hour, pop: data.pop, person,
     maxPop: Math.max(1, ...Object.values(data.pop || {})), h: new Date().getHours(),
   }), [data, inBill, person]);
 
@@ -220,13 +247,27 @@ export function CalcBill({ open, shop, onClose, onDone }) {
     return () => window.removeEventListener('keydown', on);
   });
 
-  function close() {
-    if (lines.length && !sale && !armed) {
-      setArmed(true); setTimeout(() => setArmed(false), 3000);
-      toast({ title: t('ca_discard'), icon: 'Trash2', ms: 2500 }); return;
-    }
+  // keep the unfinished bill; the phone's back button closes the calculator like any screen
+  useEffect(() => {
+    if (!open || sale) return;
+    if (lines.length || disc) localStorage.setItem(`ss_draft_${shop.id}`, JSON.stringify({ lines, disc, person }));
+    else localStorage.removeItem(`ss_draft_${shop.id}`);
+  }, [open, sale, lines, disc, person, shop.id]);
+  const closeRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    history.pushState({ ss: 'calc' }, '');
+    const onPop = () => { closeRef.current?.(true); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [open]);
+  function close(fromBack) {
+    if (sheet && fromBack) { setSheet(null); history.pushState({ ss: 'calc' }, ''); return; }
+    if (!fromBack && history.state?.ss === 'calc') history.back();
     onClose();
   }
+  closeRef.current = close;
+  const newBill = () => { setLines([]); setDisc(0); setPerson(null); setEntry(EMPTY); localStorage.removeItem(`ss_draft_${shop.id}`); };
 
   // chit photo or speech adds its lines to this same bill
   function appendAI(ls, cname) {
@@ -268,10 +309,38 @@ export function CalcBill({ open, shop, onClose, onDone }) {
         const s = res.stock.find((x) => x.item_id === l.item_id);
         return { name: pick(l.name, l.name_kn), icon: l.icon, before: l.in_stock, after: s ? Number(s.qty) : null, unit: l.unit };
       }));
-      setSheet(null); setSale(res.sale);
+      setSheet(null); setSale(res.sale); localStorage.removeItem(`ss_draft_${shop.id}`);
       confirmDone(t('bl_say_bill', { a: Math.round(Number(res.sale.total)) }), lang);
       onDone?.();
     } catch (e) { toast({ title: t('error'), body: e.message, tone: 'bad' }); } finally { setBusy(false); }
+  }
+
+  function bump(l, dir) {
+    vibrate(8);
+    const q = r3(Number(l.qty) + dir * stepFor(l.unit));
+    if (q <= 0) setLines((ls) => ls.filter((x) => x._k !== l._k));
+    else setLines((ls) => ls.map((x) => (x._k === l._k ? { ...x, qty: q } : x)));
+  }
+  // tapping a suggested item that is already in the bill adds one more instead of a second line
+  function addOrBump(it, qty, rate, kg) {
+    const same = !kg && lines.find((l) => l.item_id === it.item_id && Number(l.rate) === Number(rate));
+    if (same) { setLines((ls) => ls.map((x) => (x._k === same._k ? { ...x, qty: r3(Number(x.qty) + Number(qty)) } : x))); setEntry(EMPTY); vibrate(10); }
+    else addLine(it, qty, rate, kg);
+  }
+
+  async function setupUpi() {
+    let img;
+    try { img = await pickImage({ capture: true }); } catch { return; }
+    try {
+      const { readQR } = await import('@/lib/qr');
+      const raw = await readQR(img);
+      const pa = /[?&]pa=([^&]+)/i.exec(raw || '')?.[1];
+      const id = pa ? decodeURIComponent(pa) : /^[\w.\-]{2,}@[\w]{2,}$/.test(raw || '') ? raw : null;
+      if (!id) throw new Error(t('ca_upi_bad'));
+      await api(`shop/${shop.id}`, { method: 'PATCH', body: { upi_id: id } });
+      setUpi(id); vibrate(20);
+      toast({ title: t('ca_upi_saved'), body: id, icon: 'QrCode' });
+    } catch (e) { toast({ title: t('ca_upi_bad'), body: e.message, tone: 'bad' }); }
   }
 
   if (!open) return null;
@@ -291,8 +360,9 @@ export function CalcBill({ open, shop, onClose, onDone }) {
           <>
             {/* header: close, title, and the two other ways to fill the same bill */}
             <div className="flex items-center gap-2 px-4 pb-2 pt-[max(46px,calc(env(safe-area-inset-top)+40px))]">
-              <button onClick={close} aria-label={t('close')} className={`grid h-11 w-11 place-items-center rounded-full ${armed ? 'bg-hot text-white' : 'bg-d-2'}`}><Icon name="X" size={20} /></button>
+              <button onClick={() => close(false)} aria-label={t('back')} className="grid h-11 w-11 place-items-center rounded-full bg-d-2"><Icon name="ArrowLeft" size={20} /></button>
               <h1 className="flex-1 text-[22px] font-bold">{t('ca_title')}</h1>
+              {lines.length > 0 && <button onClick={newBill} className="h-11 rounded-full px-3 text-[14px] font-semibold text-fg-2 active:bg-d-2">{t('ca_new')}</button>}
               <button onClick={fromChit} className="flex h-11 items-center gap-1.5 rounded-full bg-d-1 px-3.5 text-[14px] font-semibold ring-1 ring-black/[.08] active:bg-d-2"><Icon name="Camera" size={17} />{t('ca_chit')}</button>
               <button onClick={() => setRec(true)} className="flex h-11 items-center gap-1.5 rounded-full bg-d-1 px-3.5 text-[14px] font-semibold ring-1 ring-black/[.08] active:bg-d-2"><Icon name="Mic" size={17} />{t('ca_speak')}</button>
             </div>
@@ -311,16 +381,23 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                 <div className="mx-4 mb-2 overflow-hidden rounded-[22px] bg-d-1 ring-1 ring-black/[.05]">
                   <AnimatePresence initial={false}>
                     {lines.map((l) => (
-                      <motion.button layout key={l._k} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} transition={SPRING}
-                        onClick={() => setSheet({ edit: l._k })} className="flex w-full items-center gap-3 border-b border-black/[.05] px-3.5 py-2.5 text-left last:border-0 active:bg-d-2">
-                        <Pic shopId={shop.id} it={l} size={40} box="h-11 w-11 rounded-xl" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-semibold leading-tight">{l.item_id ? pick(l.name, l.name_kn) : t('ca_other')}</span>
-                          <span className="num block truncate text-[12.5px] text-fg-3">{l.kg ? kgL(l.kg, l.per_kg) : NORMAL[l.unit] ? `${qtyL(l.qty, l.unit)} · ${priceL(l.rate, l.unit)}` : `${+l.qty} × ${rupee(l.rate)}`}</span>
-                        </span>
-                        <span className="num text-[16px] font-bold">{rupee(r2(l.qty * l.rate))}</span>
-                        <Icon name="ChevronRight" size={16} className="text-fg-3" />
-                      </motion.button>
+                      <motion.div layout key={l._k} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} transition={SPRING}
+                        className="flex w-full items-center gap-2.5 border-b border-black/[.05] px-3 py-2 last:border-0">
+                        <button onClick={() => setSheet({ edit: l._k })} className="flex min-w-0 flex-1 items-center gap-2.5 text-left active:opacity-70">
+                          <Pic shopId={shop.id} it={l} size={40} box="h-11 w-11 rounded-xl" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[15px] font-semibold leading-tight">{l.item_id ? pick(l.name, l.name_kn) : t('ca_other')}</span>
+                            <span className="num block truncate text-[12.5px] text-fg-3">{l.kg ? kgL(l.kg, l.per_kg) : NORMAL[l.unit] ? priceL(l.rate, l.unit) : rupee(l.rate)} · <b className="text-fg">{rupee(r2(l.qty * l.rate))}</b></span>
+                          </span>
+                        </button>
+                        {l.kg ? null : (
+                          <span className="flex shrink-0 items-center rounded-full bg-d-2">
+                            <button aria-label={t('bl_less')} onClick={() => bump(l, -1)} className="grid h-10 w-10 place-items-center rounded-full text-[22px] font-bold active:bg-d-3">{Number(l.qty) <= stepFor(l.unit) ? <Icon name="Trash2" size={17} /> : '−'}</button>
+                            <span className="num min-w-[34px] text-center text-[15px] font-bold">{NORMAL[l.unit] ? qtyL(l.qty, l.unit) : +l.qty}</span>
+                            <button aria-label={t('bl_more')} onClick={() => bump(l, 1)} className="grid h-10 w-10 place-items-center rounded-full text-[22px] font-bold active:bg-d-3">+</button>
+                          </span>
+                        )}
+                      </motion.div>
                     ))}
                   </AnimatePresence>
                   {disc > 0 && (
@@ -373,8 +450,8 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                 cands.length ? (
                   <div className="no-scrollbar -mx-4 flex h-full gap-2 overflow-x-auto px-4">
                     {cands.slice(0, 3).map((c, i) => (
-                      <Cand key={c.it.item_id} c={c} on={i === sel} shopId={shop.id} name={pick(c.it.name, c.it.name_kn)} sub={c.kg ? `${+c.kg} ${unitL('kg')}` : NORMAL[c.it.unit] ? qtyL(c.qty, c.it.unit) : c.qty > 1 ? `${c.qty} ×` : rupee(c.rate)}
-                        onClick={() => addLine(c.it, c.qty, c.rate, c.kg)} />
+                      <Cand key={c.it.item_id} c={c} on={i === sel} shopId={shop.id} name={pick(c.it.name, c.it.name_kn)} sub={c.kg ? `${+c.kg} ${unitL('kg')}` : NORMAL[c.it.unit] ? qtyL(c.qty, c.it.unit) : c.qty > 1 ? `${c.qty} × ${rupee(c.rate)}` : rupee(c.rate)}
+                        onClick={() => addOrBump(c.it, c.qty, c.rate, c.kg)} />
                     ))}
                     {cands.length > 3 && (
                       <button onClick={() => setSheet('all')} className="flex w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-[18px] bg-d-2 active:bg-d-3">
@@ -394,7 +471,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                   <div className="text-[12.5px] font-semibold text-fg-3">{next.why}</div>
                   <div className="no-scrollbar -mx-4 mt-1.5 flex gap-2 overflow-x-auto px-4">
                     {next.list.map((x) => (
-                      <button key={x.it.item_id} onClick={() => addLine(x.it, x.qty, x.rate, x.kg)} className="flex h-[66px] shrink-0 items-center gap-2.5 rounded-[18px] bg-d-1 pl-2 pr-3.5 ring-1 ring-black/[.06] active:bg-d-2">
+                      <button key={x.it.item_id} onClick={() => addOrBump(x.it, x.qty, x.rate, x.kg)} className="flex h-[66px] shrink-0 items-center gap-2.5 rounded-[18px] bg-d-1 pl-2 pr-3.5 ring-1 ring-black/[.06] active:bg-d-2">
                         <Pic shopId={shop.id} it={x.it} size={40} box="h-12 w-12 rounded-xl" />
                         <span className="text-left">
                           <span className="block max-w-[110px] truncate text-[13.5px] font-semibold leading-tight">{pick(x.it.name, x.it.name_kn)}</span>
@@ -414,8 +491,10 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                 <button key={k} onClick={() => press(k)} aria-label={k}
                   style={{ height: 'min(56px, 6.4vh)' }}
                   className={`num grid place-items-center rounded-[18px] text-[26px] font-semibold transition active:scale-[.96] ${
-                    k === 'plus' ? 'bg-pr text-white' : ['back', 'x', 'minus'].includes(k) ? 'bg-d-2 active:bg-d-3' : 'bg-d-1 shadow-[0_1px_0_rgba(0,0,0,.05)] ring-1 ring-black/[.06] active:bg-d-2'}`}>
-                  {k === 'back' ? <Icon name="Delete" size={24} /> : k === 'x' ? '×' : k === 'minus' ? '−' : k === 'plus' ? <Icon name="Plus" size={30} strokeWidth={2.6} /> : k}
+                    k === 'plus' ? 'bg-pr text-white' : k === 'minus' ? (entry.minus ? 'bg-pr text-white' : 'bg-sky-light text-pr') : ['back', 'x'].includes(k) ? 'bg-d-2 active:bg-d-3' : 'bg-d-1 shadow-[0_1px_0_rgba(0,0,0,.05)] ring-1 ring-black/[.06] active:bg-d-2'}`}>
+                  {k === 'back' ? <Icon name="Delete" size={24} /> : k === 'x' ? '×' : k === 'minus'
+                    ? <span className="flex flex-col items-center leading-none"><span className="text-[22px]">−</span><span className="mt-0.5 text-[11.5px] font-bold">{t('ca_disc_key')}</span></span>
+                    : k === 'plus' ? <Icon name="Plus" size={30} strokeWidth={2.6} /> : k}
                 </button>
               ))}
             </div>
@@ -436,8 +515,8 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                   <div className="text-[12.5px] font-semibold text-fg-3">{CAT[cat] ? pick(CAT[cat][1], CAT[cat][0]) : cat}</div>
                   <div className="mt-1.5 grid grid-cols-3 gap-2">
                     {cs.map((c) => (
-                      <Cand key={c.it.item_id} c={c} grid shopId={shop.id} name={pick(c.it.name, c.it.name_kn)} sub={c.kg ? `${+c.kg} ${unitL('kg')}` : NORMAL[c.it.unit] ? qtyL(c.qty, c.it.unit) : c.qty > 1 ? `${c.qty} ×` : rupee(c.rate)}
-                        onClick={() => { addLine(c.it, c.qty, c.rate, c.kg); setSheet(null); }} />
+                      <Cand key={c.it.item_id} c={c} grid shopId={shop.id} name={pick(c.it.name, c.it.name_kn)} sub={c.kg ? `${+c.kg} ${unitL('kg')}` : NORMAL[c.it.unit] ? qtyL(c.qty, c.it.unit) : c.qty > 1 ? `${c.qty} × ${rupee(c.rate)}` : rupee(c.rate)}
+                        onClick={() => { addOrBump(c.it, c.qty, c.rate, c.kg); setSheet(null); }} />
                     ))}
                   </div>
                 </div>
@@ -534,6 +613,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                 <div className="mt-4">
                   <div className="text-[13.5px] font-semibold text-fg-2">{t('ca_gave')}</div>
                   <div className="mt-2 grid grid-cols-4 gap-2">
+                    <button onClick={() => setGave(gave === total ? null : total)} className={`h-12 rounded-2xl text-[14px] font-bold ${gave === total ? 'bg-pr text-white' : 'bg-d-1 ring-1 ring-black/[.08] active:bg-d-2'}`}>{t('ca_exact')}</button>
                     {notes(total).map((n) => (
                       <button key={n} onClick={() => setGave(gave === n ? null : n)} className={`num h-12 rounded-2xl text-[16px] font-bold ${gave === n ? 'bg-pr text-white' : 'bg-d-1 ring-1 ring-black/[.08] active:bg-d-2'}`}>{rupee(n)}</button>
                     ))}
@@ -543,7 +623,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
                       <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
                         <div className="mt-3 flex items-center justify-between rounded-[20px] bg-d-2 px-4 py-3">
                           <span className="text-[15px] font-semibold">{t('ca_return')}</span>
-                          <span className="num text-[34px] font-bold leading-none">{rupee(r2(gave - total))}</span>
+                          <span className="num text-[34px] font-bold leading-none">{gave === total ? '₹0' : rupee(r2(gave - total))}</span>
                         </div>
                       </motion.div>
                     )}
@@ -553,8 +633,12 @@ export function CalcBill({ open, shop, onClose, onDone }) {
 
               {pay === 'upi' && (
                 <div className="mt-4 flex items-center gap-4 rounded-[20px] bg-d-1 p-3 ring-1 ring-black/[.05]">
-                  {shop.upi_id ? <QR text={upiLink({ upi: shop.upi_id, name: shop.name, amount: total, note: 'Bill' })} size={120} /> : <span className="grid h-[120px] w-[120px] shrink-0 place-items-center rounded-xl bg-d-2"><Icon name="QrCode" size={40} className="text-fg-3" /></span>}
-                  <span className="text-[14px] leading-snug text-fg-2">{shop.upi_id ? t('ca_scan', { a: rupee(total) }) : t('ca_scan_sticker', { a: rupee(total) })}</span>
+                  {upi ? <QR text={upiLink({ upi, name: shop.name, amount: total, note: 'Bill' })} size={120} /> : (
+                    <button onClick={setupUpi} className="grid h-[120px] w-[120px] shrink-0 place-items-center rounded-xl bg-sky-light text-pr active:opacity-80">
+                      <span className="flex flex-col items-center gap-1"><Icon name="Camera" size={30} /><span className="px-1 text-center text-[12px] font-bold leading-tight">{t('ca_upi_photo')}</span></span>
+                    </button>
+                  )}
+                  <span className="text-[14px] leading-snug text-fg-2">{upi ? t('ca_scan', { a: rupee(total) }) : t('ca_upi_once')}</span>
                 </div>
               )}
 
@@ -577,12 +661,13 @@ export function CalcBill({ open, shop, onClose, onDone }) {
   );
 }
 
-/** Notes a customer is likely to hand over for this total: the next round amounts, then 500 / 1,000 / 2,000. */
+/** What a customer really hands over for this total, with the notes India uses today (₹10 to ₹500):
+ *  the next ₹10 / ₹50 / ₹100 / ₹200 / ₹500, and for big bills the next few ₹500s. Never ₹1,000 or ₹2,000. */
 function notes(total) {
   const s = new Set();
-  for (const step of [10, 50, 100, 500]) { const v = Math.ceil(total / step) * step; if (v > total) s.add(v); }
-  for (const v of [500, 1000, 2000]) if (v > total) s.add(v);
-  return [...s].sort((a, b) => a - b).slice(0, 4);
+  for (const step of [10, 20, 50, 100, 200, 500]) { const v = Math.ceil(total / step) * step; if (v > total) s.add(v); }
+  if (total >= 500) for (let k = 1; k <= 3; k++) s.add((Math.floor(total / 500) + k) * 500);
+  return [...s].filter((v) => v - total < Math.max(500, total * 0.5)).sort((a, b) => a - b).slice(0, 3);
 }
 
 function Pic({ shopId, it, size, box }) {

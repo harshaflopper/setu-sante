@@ -111,7 +111,7 @@ export function ShopSheet({ open, onClose, shop: lite, item, onGo }) {
             const hit = item && x.item_id === item.id;
             return (
               <div key={x.item_id} className={`flex items-center gap-3 border-b border-black/[.05] py-2.5 last:border-0 ${hit ? '-mx-2 rounded-xl border-0 bg-d-2 px-2' : ''}`}>
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-d-2 text-fg-2"><ItemIcon icon={x.icon} size={38} /></span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-d-2 text-fg-2"><ItemIcon icon={x.icon} id={x.item_id} size={38} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14.5px]">{pick(x.name, x.name_kn)}</div>
                   <div className="text-[11.5px] text-fg-3">{ago(x.updated_at, t)}</div>

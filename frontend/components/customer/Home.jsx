@@ -109,7 +109,7 @@ export function Home({ place, shops, items, heat, trending, me, onSearch, onItem
               <motion.div key={cur?.id || 'eg'} className="absolute inset-0 grid place-items-center rounded-[26px] bg-d-bg"
                 initial={{ opacity: 0, scale: 0.7, rotate: -6 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.85, rotate: 6 }}
                 transition={{ type: 'spring', damping: 18, stiffness: 240 }}>
-                <ItemIcon icon={cur?.icon || 'art:sugar'} size={74} />
+                <ItemIcon icon={cur?.icon || 'art:sugar'} id={cur?.id} size={74} />
               </motion.div>
             </AnimatePresence>
           </div>
@@ -231,7 +231,7 @@ function YourAsks({ me, onItem, onShop, onGo, onAsk }) {
                 className="flex items-center gap-3 border-t border-black/[.05] px-3 py-3 first:border-0">
                 <button onClick={() => (a.shop ? onShop(a.shop, a.item) : onItem(a.item))} className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
                   <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-d-2">
-                    <ItemIcon icon={a.item.icon} size={46} />
+                    <ItemIcon icon={a.item.icon} id={a.item.id} size={46} />
                     {good && <span className="absolute -bottom-1 -right-1 grid h-[22px] w-[22px] place-items-center rounded-full bg-pr text-white ring-2 ring-d-1"><Icon name="Check" size={12} strokeWidth={3.4} /></span>}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -301,7 +301,7 @@ function Shelf({ items, heat, onItem }) {
               <motion.button key={it.id} variants={{ h: { opacity: 0, y: 10, scale: 0.97 }, s: { opacity: 1, y: 0, scale: 1 } }} whileTap={{ scale: 0.95 }}
                 onClick={() => onItem(it)} className="flex flex-col rounded-[22px] bg-d-1 p-2 text-left ring-1 ring-black/[.05]">
                 <span className="relative grid aspect-square w-full place-items-center rounded-[16px] bg-d-2">
-                  <ItemIcon icon={it.icon} size={66} className={it.shops ? '' : 'opacity-55 grayscale'} />
+                  <ItemIcon icon={it.icon} id={it.id} size={66} className={it.shops ? '' : 'opacity-55 grayscale'} />
                   {it.shops > 0 && <span className="num absolute left-1.5 top-1.5 rounded-full bg-d-1/90 px-1.5 py-0.5 text-[10.5px] font-semibold text-fg-2">{dist(it.nearest_m, t)}</span>}
                 </span>
                 <span className="mt-2 line-clamp-2 min-h-[2.4em] px-0.5 text-[13.5px] font-semibold leading-[1.2]">{pick(it.name, it.name_kn)}</span>

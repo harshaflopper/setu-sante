@@ -558,7 +558,7 @@ export default function CustomerApp() {
       <div className="flex flex-col gap-2 px-4 pb-8">
         {res.matches.map((m) => (
           <button key={m.id} onClick={() => run({ itemId: m.id, label: pick(m.name, m.name_kn) })} className="flex items-center gap-3 rounded-[20px] bg-d-1 p-3.5 text-left ring-1 ring-black/[.06]">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-d-2 text-fg-2"><ItemIcon icon={m.icon} size={40} /></div>
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-d-2 text-fg-2"><ItemIcon icon={m.icon} id={m.id} size={40} /></div>
             <div className="flex-1 font-medium">{pick(m.name, m.name_kn)}</div><Icon name="ChevronRight" size={18} className="text-fg-3" />
           </button>
         ))}

@@ -25,6 +25,8 @@ export const CATEGORY = {
   electrical: { en: 'Electrical', kn: 'ಎಲೆಕ್ಟ್ರಿಕಲ್', icon: 'Zap', art: 'art:led-bulb-9w' },
   agri: { en: 'Agri', kn: 'ಕೃಷಿ', icon: 'Sprout', art: 'art:urea' },
   utensils: { en: 'Vessels', kn: 'ಪಾತ್ರೆ ಅಂಗಡಿ', icon: 'CookingPot', art: 'art:bucket' },
+  bakery: { en: 'Bakery', kn: 'ಬೇಕರಿ', icon: 'Croissant', art: 'art:parle-g' },
+  stationery: { en: 'Stationery', kn: 'ಸ್ಟೇಷನರಿ', icon: 'PencilRuler', art: 'art:notebook' },
 };
 
 // Item groups for the customer's picture shelf, in the order a villager thinks of them.
@@ -44,9 +46,9 @@ export const ITEM_CATS = [
 
 // Which kinds of shop normally sell an item category (used for "skip these shops" and asks).
 export const ITEM_SHOPS = {
-  grocery: ['kirana', 'general'], dairy: ['kirana', 'general'], snacks: ['kirana', 'general'], household: ['kirana', 'general', 'utensils'], utensils: ['utensils', 'general'],
+  grocery: ['kirana', 'general'], dairy: ['kirana', 'general'], snacks: ['kirana', 'general', 'bakery'], household: ['kirana', 'general', 'utensils'], utensils: ['utensils', 'general'],
   personal: ['kirana', 'general', 'medical'], medical: ['medical'], hardware: ['hardware'], electrical: ['hardware', 'electrical'],
-  agri: ['agri'], stationery: ['general'],
+  agri: ['agri'], stationery: ['stationery', 'general'],
 };
 export const sellsCategory = (shopCat, itemCat) => (ITEM_SHOPS[itemCat] || []).includes(shopCat);
 

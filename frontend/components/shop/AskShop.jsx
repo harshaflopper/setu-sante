@@ -18,8 +18,8 @@ import { STYLE_URL, applyTheme } from '@/components/map/theme';
 const REQ = 'ss_req';
 export const pendingRequest = () => { try { return JSON.parse(localStorage.getItem(REQ) || 'null'); } catch { return null; } };
 const savePending = (r) => { if (r) localStorage.setItem(REQ, JSON.stringify(r)); else localStorage.removeItem(REQ); };
-const CATS = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'utensils', 'general'];
-const CAT_ICON = { kirana: 'ShoppingBasket', medical: 'Pill', hardware: 'Wrench', electrical: 'Zap', agri: 'Sprout', utensils: 'CookingPot', general: 'Store' };
+const CATS = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'utensils', 'bakery', 'stationery', 'general'];
+const CAT_ICON = { kirana: 'ShoppingBasket', medical: 'Pill', hardware: 'Wrench', electrical: 'Zap', agri: 'Sprout', utensils: 'CookingPot', bakery: 'Croissant', stationery: 'PencilRuler', general: 'Store' };
 const TUMKUR = { lat: 13.3297, lng: 77.1103 };
 
 // a smaller copy of the board photo to keep (the full one is only for reading the name)

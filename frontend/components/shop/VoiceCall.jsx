@@ -29,43 +29,60 @@ const ASK = {
   news: [['ಇನ್ನೊಮ್ಮೆ ನಿಧಾನವಾಗಿ ಹೇಳಿ', 'Say it again slowly'], ['ಜನ ಏನು ಹುಡುಕಿದರು?', 'What did people look for?'], ['ಉದ್ರಿ ಎಷ್ಟು ಬಾಕಿ?', 'How much udhaar is pending?']],
 };
 
+// Only one call may exist at a time, across the whole app. A second tap while a call is connecting or live is ignored,
+// so two agents can never talk over each other.
+let ACTIVE = null;
+
 function CallSheet({ shop, mode, onClose, onFail }) {
   const { t, pick, lang } = useT();
-  const [lines, setLines] = useState([]);
   const [err, setErr] = useState(null);
   const [secs, setSecs] = useState(0);
   const started = useRef(false);
-  const endRef = useRef(null);
+  const gone = useRef(false);          // the sheet was closed; anything that connects after this is hung up at once
+  const token = useRef({});
 
   const conv = useConversation({
-    onMessage: ({ message, role }) => { if (message?.trim()) setLines((l) => [...l.slice(-30), { id: `${Date.now()}-${l.length}`, role, text: message }]); },
     onError: (m) => setErr(m || t('vc_failed')),
+    onDisconnect: (d) => { if (!gone.current && d?.reason === 'error') setErr(d.message || t('vc_failed')); },
   });
   const { status, isSpeaking, isMuted, setMuted, startSession, endSession } = conv;
   const live = status === 'connected';
+  const hangUp = () => { try { endSession(); } catch {} if (ACTIVE === token.current) ACTIVE = null; };
 
   useEffect(() => {
-    if (started.current) return;
+    if (started.current) return undefined;
     started.current = true;
+    if (ACTIVE) { onClose(); return undefined; }
+    ACTIVE = token.current;
     (async () => {
       try {
-        await navigator.mediaDevices.getUserMedia({ audio: true });
-      } catch { setErr(t('vc_mic')); return; }
-      try {
-        const s = await api(`shop/${shop.id}/voice${mode === 'news' ? '?mode=news' : ''}`);
+        const [mic, s] = await Promise.all([
+          navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null),
+          api(`shop/${shop.id}/voice${mode === 'news' ? '?mode=news' : ''}`),
+        ]);
+        mic?.getTracks().forEach((tr) => tr.stop());       // only a permission check; the SDK opens its own mic
+        if (!mic) { setErr(t('vc_mic')); hangUp(); return; }
+        if (gone.current) { hangUp(); return; }
         await startSession({
           agentId: s.agent_id, connectionType: 'websocket', dynamicVariables: s.vars,
           ...(lang === 'en' ? { overrides: { agent: { language: 'en' } } } : {}),
         });
-      } catch (e) { setErr(e?.message || t('vc_failed')); onFail?.(); }
+        if (gone.current) hangUp();                          // closed while it was connecting
+      } catch (e) { if (!gone.current) { setErr(e?.message || t('vc_failed')); onFail?.(); } hangUp(); }
     })();
-    return () => { try { endSession(); } catch {} };
+    return () => { gone.current = true; hangUp(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // safety net: if the page is hidden or left, the call ends too
+  useEffect(() => {
+    const off = () => { gone.current = true; hangUp(); };
+    window.addEventListener('pagehide', off);
+    return () => window.removeEventListener('pagehide', off);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (!live) return undefined; const id = setInterval(() => setSecs((s) => s + 1), 1000); return () => clearInterval(id); }, [live]);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [lines]);
 
-  const close = () => { try { endSession(); } catch {} onClose(); };
+  const close = () => { gone.current = true; hangUp(); onClose(); };
   const said = status === 'connecting' || (!live && !err) ? t('vc_connecting') : err ? err : isSpeaking ? t('vc_speaking') : t('vc_listening');
   const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 
@@ -97,18 +114,8 @@ function CallSheet({ shop, mode, onClose, onFail }) {
         </div>
         <div className="mt-4 text-center text-[16px] font-semibold text-fg-2" aria-live="polite">{said}</div>
 
-        {/* what was said, like a call transcript */}
-        <div className="mt-4 max-h-[30vh] space-y-2 overflow-y-auto">
-          {lines.map((l) => (
-            <div key={l.id} className={`flex ${l.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <span className={`max-w-[85%] rounded-[18px] px-3.5 py-2 text-[15px] leading-snug ${l.role === 'user' ? 'rounded-br-[6px] bg-pr text-white' : 'rounded-bl-[6px] bg-d-1 ring-1 ring-black/[.06]'}`}>{l.text}</span>
-            </div>
-          ))}
-          <div ref={endRef} />
-        </div>
-
         {/* things you can say, so nobody is stuck wondering what to ask */}
-        {live && lines.length < 3 && (
+        {live && secs < 25 && (
           <div className="mt-3">
             <div className="text-[13px] font-semibold text-fg-3">{t('vc_try')}</div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">

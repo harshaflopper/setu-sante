@@ -7,7 +7,7 @@ import { select } from './db';
 import { convert } from '../units';
 
 const UNITS = ['kg', 'g', 'l', 'ml', 'pkt', 'pc', 'bottle', 'strip', 'ft', 'm', 'roll', 'box', 'bag', 'inch'];
-const CATS = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'utensils', 'general'];
+const CATS = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'utensils', 'bakery', 'stationery', 'general'];
 
 const DETECTED = {
   type: 'object',
