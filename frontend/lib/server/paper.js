@@ -65,11 +65,69 @@ export async function paperFacts(shop) {
     sales: { yesterday: ydayRow, avg_per_day: Math.round(avg), days, top: (sales.top || []).map((t) => ({ ...t, qty: n(t.qty) })) },
     slow, running_out: runningOut,
     expiring: expiring.slice(0, 5).map((e) => ({ item_id: e.item_id, name: e.name, name_kn: e.name_kn, expiry: e.expiry, days_left: n(e.days_left), qty: n(e.qty) })),
+    // always-true news, so a new shop's paper is never empty: its own shelf, the shops around it, the season ahead
+    shelf: {
+      items: inv.filter((i) => n(i.qty) > 0).length,
+      added_7d: inv.filter((i) => new Date(i.updated_at) > new Date(Date.now() - 7 * 86400e3) && i.is_new)
+        .slice(0, 4).map((i) => ({ item_id: i.item_id, name: i.name, name_kn: i.name_kn })),
+      photo: inv.find((i) => i.has_photo)?.item_id || null,
+    },
+    neighbours: await neighbours(shop),
+    season: season(shop.category, today),
     udhaar: {
       outstanding: n(khata.outstanding), people: n(khata.people), collected_7d: n(khata.collected_7d), given_7d: n(khata.given_7d),
       top: people.filter((p) => n(p.balance) > 0).slice(0, 3).map((p) => ({ name: p.name, balance: n(p.balance), since: p.last_entry_at })),
     },
   };
+}
+
+/** Other shops on Setu Sante within 3 km, nearest first: who is around, what kind, how many things they keep. */
+async function neighbours(shop) {
+  if (shop.lat == null) return [];
+  const [shops, stock] = await Promise.all([
+    select('ss_shops?select=id,name,name_kn,category,lat,lng'),
+    select('ss_stock?select=shop_id&qty=gt.0'),
+  ]);
+  const count = {};
+  for (const r of stock) count[r.shop_id] = (count[r.shop_id] || 0) + 1;
+  return shops.filter((x) => x.id !== shop.id && x.lat != null)
+    .map((x) => ({ id: x.id, name: x.name, name_kn: x.name_kn, category: x.category, items: count[x.id] || 0,
+      m: Math.round(Math.hypot((x.lat - shop.lat) * 111000, (x.lng - shop.lng) * 108000)) }))
+    .filter((x) => x.m < 3000).sort((a, b) => a.m - b.m).slice(0, 5);
+}
+
+// What the coming weeks usually bring, by kind of shop. General knowledge a shopkeeper carries in his head, written down
+// for him; month windows only (no made-up exact dates for lunar festivals).
+const SEASONS = [
+  { from: '12-01', to: '12-31', kn: 'ಕ್ರಿಸ್‌ಮಸ್, ಹೊಸ ವರ್ಷ', en: 'Christmas and New Year', tips: {
+    bakery: ['ಕೇಕ್, ಪ್ಲಮ್ ಕೇಕ್‌ಗೆ ಬೇಡಿಕೆ ಹೆಚ್ಚು. ಮುಂಚಿತವಾಗಿ ಆರ್ಡರ್ ತೆಗೆದುಕೊಳ್ಳಿ.', 'Cakes and plum cakes sell more. Take orders early.'],
+    medical: ['ಚಳಿಗಾಲ: ಕೆಮ್ಮು, ಶೀತ. ಥರ್ಮಾಮೀಟರ್, ಬಿಸಿ ನೀರಿನ ಚೀಲ, ಮಾಸ್ಕ್ ಇಟ್ಟುಕೊಳ್ಳಿ.', 'Winter colds: keep thermometers, hot water bags and masks.'],
+    stationery: ['ಹೊಸ ವರ್ಷದ ಡೈರಿ, ಕ್ಯಾಲೆಂಡರ್, ಗ್ರೀಟಿಂಗ್ ಕಾರ್ಡ್ ಕೇಳುತ್ತಾರೆ.', 'People ask for new-year diaries, calendars and cards.'],
+    utensils: ['ಸಂಕ್ರಾಂತಿ ಮತ್ತು ಮದುವೆ ಸೀಸನ್ ಬರುತ್ತಿದೆ: ಹೊಸ ಪಾತ್ರೆ, ಉಡುಗೊರೆ ಸೆಟ್ ತಯಾರಿಸಿ.', 'Sankranti and the wedding season are coming: get gift sets and new vessels ready.'],
+    hardware: ['ಹೊಸ ವರ್ಷಕ್ಕೆ ಮನೆ ದೀಪಾಲಂಕಾರ: LED ಸರ, ಬಲ್ಬ್, ಎಕ್ಸ್‌ಟೆನ್ಶನ್ ಬೋರ್ಡ್.', 'New-year lights: LED strings, bulbs, extension boards.'],
+    general: ['ಚಳಿಗಾಲ: ಬಿಸಿ ಪಾನೀಯ, ಬಿಸ್ಕತ್, ಕ್ರೀಮ್ ಹೆಚ್ಚು ಮಾರುತ್ತದೆ.', 'Winter: hot drinks, biscuits and creams sell more.'] } },
+  { from: '01-01', to: '01-20', kn: 'ಮಕರ ಸಂಕ್ರಾಂತಿ', en: 'Makara Sankranti', tips: {
+    general: ['ಎಳ್ಳು, ಬೆಲ್ಲ, ಕಡಲೆಕಾಯಿ, ಕೊಬ್ಬರಿ ಮುಂಚೆಯೇ ತರಿಸಿ.', 'Bring sesame, jaggery, groundnut and copra early.'],
+    utensils: ['ಎಳ್ಳು-ಬೆಲ್ಲ ಹಂಚಲು ತಟ್ಟೆ, ಡಬ್ಬಿ, ಹೊಸ ಪಾತ್ರೆಗೆ ಬೇಡಿಕೆ.', 'Plates and boxes for ellu-bella, and new vessels, sell more.'],
+    bakery: ['ಹಬ್ಬದ ಸಿಹಿ ಮತ್ತು ಬಿಸ್ಕತ್ ಪ್ಯಾಕ್ ಇಡಿ.', 'Keep festive sweets and biscuit packs.'],
+    stationery: ['ರಂಗೋಲಿ ಬಣ್ಣ, ಗಾಳಿಪಟ ಕೇಳುತ್ತಾರೆ.', 'People ask for rangoli colours and kites.'],
+    medical: ['ಚಳಿ ಇನ್ನೂ ಇದೆ: ಶೀತದ ಮಾತ್ರೆ, ವೇಪರ್ ರಬ್.', 'Still cold: cold tablets and vapour rubs.'],
+    hardware: ['ಹಬ್ಬಕ್ಕೆ ಮನೆ ರಿಪೇರಿ: ಸ್ವಿಚ್, ಬಲ್ಬ್, ಪೈಪ್ ಫಿಟ್ಟಿಂಗ್.', 'Festival home repairs: switches, bulbs, pipe fittings.'] } },
+  { from: '01-21', to: '03-31', kn: 'ಪರೀಕ್ಷೆ ಸೀಸನ್', en: 'Exam season', tips: {
+    stationery: ['ಪೆನ್, ಜಾಮಿಟ್ರಿ ಬಾಕ್ಸ್, ಎಕ್ಸಾಂ ಪ್ಯಾಡ್ ಹೆಚ್ಚು ತರಿಸಿ.', 'Stock more pens, geometry boxes and exam pads.'],
+    general: ['ಬೇಸಿಗೆ ಬರುತ್ತಿದೆ: ತಂಪು ಪಾನೀಯ, ORS.', 'Summer is coming: cold drinks and ORS.'],
+    medical: ['ಬಿಸಿಲು ಶುರು: ORS, ಸನ್‌ಸ್ಕ್ರೀನ್.', 'Heat starts: ORS and sunscreen.'],
+    utensils: ['ಮದುವೆ ಸೀಸನ್: ಉಡುಗೊರೆ ಸೆಟ್, ದೊಡ್ಡ ಪಾತ್ರೆ.', 'Wedding season: gift sets, big vessels.'],
+    bakery: ['ಮಕ್ಕಳ ಪರೀಕ್ಷೆ: ಸಂಜೆ ತಿಂಡಿ ಹೆಚ್ಚು ಮಾರುತ್ತದೆ.', 'Exam evenings: snacks sell more.'],
+    hardware: ['ಬೇಸಿಗೆ: ಫ್ಯಾನ್ ರಿಪೇರಿ, ನೀರಿನ ಪೈಪ್.', 'Summer: fan repairs, water pipes.'] } },
+];
+function season(category, day) {
+  const md = day.slice(5);
+  const s = SEASONS.find((x) => md >= x.from && md <= x.to);
+  if (!s) return null;
+  const key = s.tips[category] ? category : ['kirana', 'general'].includes(category) ? 'general' : category === 'electrical' ? 'hardware' : 'general';
+  const tip = s.tips[key];
+  return { kn: s.kn, en: s.en, tip_kn: tip[0], tip_en: tip[1] };
 }
 
 /** Headlines + one-minute bulletin, written only from the facts. */
@@ -84,6 +142,7 @@ Also give English versions of the headlines (plain, short).
 What the facts mean:
 - area.searches_7d: searches made in the Setu Sante app by people within 5 km in the last 7 days. area.missed: items people searched for where NO shop nearby had stock (people = not_found + asks; asks = people who pressed "tell me when it comes"). These people did not come to this shop; they found nothing anywhere nearby. If this shop stocks it, the app sends them here.
 - sales.yesterday: this shop's bills yesterday. sales.top: most sold items this week (qty in the item's unit). running_out: items that will finish in days_left days at the current selling speed.
+- shelf: how many items this shop has in stock and what was newly added. neighbours: other shops on Setu Sante within 3 km (m = metres). season: what the coming weeks usually bring for this kind of shop, with a tip. If there is no missed demand, make the lead about the season tip.
 - slow: items with stock but no sale for over 10 days (value = money stuck). expiring: batches expiring in days_left days. udhaar: credit customers owe this shop.
 - bulletin_kn: a news bulletin script to be read aloud in about 60 seconds (110 to 140 words), warm radio-news tone, starting with "ನಮಸ್ಕಾರ" and the shop name, ending with a one-line suggestion for today. Numbers as digits.`,
     parts: [{ text: JSON.stringify(f) }],

@@ -55,6 +55,10 @@ export function Paper({ shop, onAdd }) {
         f.udhaar.top.length ? t('np_b_udhaar_top', { list: f.udhaar.top.map((x) => `${x.name} ${rupee(x.balance)}`).join(', ') }) : null,
         f.udhaar.collected_7d > 0 ? t('np_b_got', { amt: rupee(f.udhaar.collected_7d) }) : null] });
   }
+  if (f.shelf?.items > 0) {
+    briefs.push({ k: 'shelf', h: t('np_b_shelf_h', { n: f.shelf.items }),
+      body: [f.shelf.added_7d?.length ? t('np_b_shelf_new', { list: list(f.shelf.added_7d) }) : t('np_b_shelf_s')] });
+  }
   if (f.sales.top.length) briefs.push({ k: 'top', h: t('np_b_top_h'), body: [t('np_b_top', { list: list(f.sales.top.slice(0, 3)) })] });
   if (f.running_out.length) {
     briefs.push({ k: 'ending', h: t('np_b_ending_h'),
@@ -102,22 +106,27 @@ export function Paper({ shop, onAdd }) {
 
         {/* lead story */}
         <section className="mt-3.5">
-          <Kicker red={!!lead}>{lead ? t('np_k_missing') : t('pp_k_lead')}</Kicker>
-          <h2 className={`mt-1 text-[29px] font-black leading-[1.14] ${serif}`}>{W('lead')}</h2>
+          <Kicker red={!!lead}>{lead ? t('np_k_missing') : f.season ? t('np_k_season') : t('pp_k_lead')}</Kicker>
+          <h2 className={`mt-1 text-[29px] font-black leading-[1.14] ${serif}`}>{!lead && f.season ? t('np_season_h', { s: pick(f.season.en, f.season.kn) }) : W('lead')}</h2>
+          {!lead && f.season && (
+            <p className={`mt-3 text-[16px] leading-[1.62] ${serif}`}><b>{dateline}</b> {pick(f.season.tip_en, f.season.tip_kn)}</p>
+          )}
           {lead && (
             <figure className="mt-3">
               <div className="relative grid h-[150px] place-items-center overflow-hidden bg-[#E7E0D0]">
-                <ItemIcon icon={p.icons?.[lead.item_id] || 'Package'} size={118} />
+                <ItemIcon icon={p.icons?.[lead.item_id]} id={lead.item_id} size={130} />
               </div>
               <figcaption className={`mt-1.5 border-b border-news-ink/25 pb-1.5 text-[12px] italic leading-snug text-news-ink/75 ${serif}`}>
                 {t('np_caption', { item: nm(lead), n: lead.people })}
               </figcaption>
             </figure>
           )}
-          <p className={`mt-3 text-[16px] leading-[1.62] ${serif}`}>
-            <b>{dateline}</b>{' '}
-            {lead ? `${t('np_fact', { n: lead.people, item: nm(lead) })} ${t('np_then')}` : W('standfirst')}
-          </p>
+          {(lead || !f.season) && (
+            <p className={`mt-3 text-[16px] leading-[1.62] ${serif}`}>
+              <b>{dateline}</b>{' '}
+              {lead ? `${t('np_fact', { n: lead.people, item: nm(lead) })} ${t('np_then')}` : W('standfirst')}
+            </p>
+          )}
           {alsoMissed.length > 0 && (
             <p className={`mt-2 text-[16px] leading-[1.62] ${serif}`}>
               {t('np_also', { list: alsoMissed.map((m) => t('np_also_one', { item: nm(m), n: m.people })).join(', ') })}
@@ -149,6 +158,32 @@ export function Paper({ shop, onAdd }) {
                 </div>
               ))}
             </div>
+          </>
+        )}
+
+        {/* the season box, when the lead is about missed demand */}
+        {lead && f.season && (
+          <section className="mt-6 border-y-2 border-news-ink py-3">
+            <div className={`text-[13px] font-bold uppercase tracking-[.12em] text-news-ink/70`}>{t('np_k_season')}</div>
+            <h3 className={`mt-1 text-[20px] font-black leading-tight ${serif}`}>{t('np_season_h', { s: pick(f.season.en, f.season.kn) })}</h3>
+            <p className={`mt-1.5 text-[14.5px] leading-[1.55] ${serif}`}>{pick(f.season.tip_en, f.season.tip_kn)}</p>
+          </section>
+        )}
+
+        {/* the shops around: who else is on Setu Sante near you */}
+        {f.neighbours?.length > 0 && (
+          <>
+            <SectionHead serif={serif}>{t('np_around')}</SectionHead>
+            <div className="divide-y divide-news-ink/20 border-y border-news-ink/40">
+              {f.neighbours.map((x) => (
+                <div key={x.id} className="flex items-baseline gap-2 py-2">
+                  <span className={`min-w-0 flex-1 truncate text-[15px] font-bold ${serif}`}>{pick(x.name, x.name_kn)}</span>
+                  <span className="shrink-0 text-[12px] text-news-ink/70">{t('np_around_n', { n: x.items })}</span>
+                  <span className="num w-[58px] shrink-0 text-right text-[12.5px] font-semibold">{x.m < 1000 ? `${x.m} m` : `${(x.m / 1000).toFixed(1)} km`}</span>
+                </div>
+              ))}
+            </div>
+            <p className={`mt-1.5 text-[12px] italic leading-snug text-news-ink/70 ${serif}`}>{t('np_around_s')}</p>
           </>
         )}
 
@@ -200,7 +235,7 @@ export function Paper({ shop, onAdd }) {
                 return (
                   <div key={s.item_id} className="border border-news-ink/55 px-2 py-2">
                     <div className="flex items-center gap-1.5">
-                      <ItemIcon icon={p.icons?.[s.item_id] || 'Package'} size={30} className="shrink-0" />
+                      <ItemIcon icon={p.icons?.[s.item_id]} id={s.item_id} size={30} className="shrink-0" />
                       <span className={`min-w-0 text-[14px] font-bold leading-tight ${serif}`}>{nm(s)}</span>
                     </div>
                     <div className={`mt-1.5 text-[12px] leading-snug text-news-ink/80 ${serif}`}>{t('np_w_people', { n: s.searches + s.asks })}</div>
