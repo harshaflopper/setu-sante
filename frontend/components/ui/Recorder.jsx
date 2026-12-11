@@ -105,7 +105,7 @@ export function Recorder({ open, onDone, onCancel, hint, examples = [], autoStop
                   <motion.button key={e.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.08 }}
                     whileTap={{ scale: 0.95 }} disabled={!onPick} onClick={() => { close(); onPick?.(e); }}
                     className="flex flex-col items-center gap-1.5 rounded-[20px] bg-white/[.07] px-2 py-3">
-                    <span className="grid h-14 w-14 place-items-center rounded-2xl bg-d-bg"><ItemIcon icon={e.icon} size={44} /></span>
+                    <span className="grid h-14 w-14 place-items-center rounded-2xl bg-d-bg"><ItemIcon icon={e.icon} id={e.id} size={44} /></span>
                     <span className="w-full truncate text-center text-[13px] font-semibold">“{e.label}”</span>
                   </motion.button>
                 ))}

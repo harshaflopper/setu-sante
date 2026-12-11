@@ -4,7 +4,7 @@
 // "got it" / "it wasn't there", which feeds the shopkeeper's "still have it?" check.
 import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
-import { Icon, ItemIcon } from '@/components/ui/Icon';
+import { Icon, ItemIcon, ShopPic } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/lib/i18n';
 import { api, ago, deviceId, dist, isOpen, travel } from '@/lib/client';
@@ -55,7 +55,7 @@ export function ShopSheet({ open, onClose, shop: lite, item, onGo }) {
             <div className="font-serifkn text-[25px] leading-[1.15]">{pick(s.name, s.name_kn)}</div>
             {s.name_kn && s.name && <div className="mt-1 truncate text-[11px] font-semibold uppercase tracking-[.14em] text-pr-ink/60">{lang === 'kn' ? s.name : s.name_kn}</div>}
           </div>
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white"><ItemIcon icon={cat.art} size={50} /></span>
+          <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white"><ShopPic id={s.id} icon={cat.icon} size={64} /></span>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-1.5 text-[14px] text-fg-2"><Icon name="MapPin" size={15} className="shrink-0 text-fg-3" /><span className="min-w-0 truncate">{pick(s.landmark, s.landmark_kn) || s.village}</span></div>

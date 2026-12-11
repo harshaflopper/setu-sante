@@ -11,23 +11,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
-import { Icon, ItemIcon } from '@/components/ui/Icon';
-import { hasArt } from '@/components/ui/ItemArt';
+import { Icon, ItemIcon, ShopPic } from '@/components/ui/Icon';
 import { useT } from '@/lib/i18n';
 import { ago, dist, isOpen, travel } from '@/lib/client';
 import { CATEGORY, ITEM_CATS } from '@/lib/places';
 
-const PREFER = ['sugar', 'paracetamol-650', 'pvc-elbow', 'led-bulb-9w', 'milk', 'urea', 'mosquito-coil', 'toor-dal', 'ors'];
-// everyday order inside each shelf group, after what people here actually searched for
-const STAPLE = ['rice-sona-masoori', 'sugar', 'toor-dal', 'sunflower-oil', 'salt', 'atta-wheat', 'ragi', 'jaggery', 'tea-powder', 'coffee-powder',
-  'milk', 'curd', 'eggs', 'bread', 'parle-g', 'maggi', 'bath-soap', 'toothpaste', 'coconut-oil', 'detergent-bar', 'mosquito-coil', 'agarbatti',
-  'matchbox', 'paracetamol-650', 'ors', 'band-aid', 'urea', 'dap', 'pesticide', 'pvc-elbow', 'pvc-pipe-half', 'led-bulb-9w', 'switch', 'wire-1-5sqmm', 'notebook', 'pen'];
-const stapleRank = new Map(STAPLE.map((s, i) => [s, i]));
 const rise = (i) => ({ initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 + i * 0.06, duration: 0.45, ease: [0.2, 0.7, 0.2, 1] } });
 
-export function Home({ place, shops, items, heat, trending, me, onSearch, onItem, onVoice, onPhoto, onShop, onGo, onAsk, onMap }) {
+export function Home({ place, shops, items: allItems, heat, trending, me, onSearch, onItem, onVoice, onPhoto, onShop, onGo, onAsk, onMap }) {
   const { t, pick } = useT();
   const reduce = useReducedMotion();
+  // only what a real shop around here has: no catalogue items that nobody stocks
+  const items = useMemo(() => allItems.filter((i) => i.shops > 0), [allItems]);
   const askRef = useRef(null);
   const inputRef = useRef(null);
   const [q, setQ] = useState('');
@@ -36,11 +31,10 @@ export function Home({ place, shops, items, heat, trending, me, onSearch, onItem
 
   // the ask card's examples: what people here look for, that some shop nearby has
   const examples = useMemo(() => {
-    const avail = items.filter((i) => i.shops > 0 && hasArt(i.icon));
-    const byName = new Map(avail.map((i) => [i.name, i]));
-    const bySlug = new Map(avail.map((i) => [i.slug, i]));
+    const byName = new Map(items.map((i) => [i.name, i]));
     const seen = new Set();
-    const list = [...trending.map((x) => byName.get(x.name)), ...PREFER.map((s) => bySlug.get(s))].filter((i) => i && !seen.has(i.id) && seen.add(i.id));
+    const list = [...trending.map((x) => byName.get(x.name)), ...[...items].sort((a, b) => b.shops - a.shops || (a.nearest_m ?? 1e9) - (b.nearest_m ?? 1e9))]
+      .filter((i) => i && !seen.has(i.id) && seen.add(i.id));
     // things you can get in your own village first: that is the promise ("go straight there")
     return [...list.filter((i) => i.nearest_m < 1500), ...list.filter((i) => !(i.nearest_m < 1500))].slice(0, 7);
   }, [items, trending]);
@@ -109,7 +103,7 @@ export function Home({ place, shops, items, heat, trending, me, onSearch, onItem
               <motion.div key={cur?.id || 'eg'} className="absolute inset-0 grid place-items-center rounded-[26px] bg-d-bg"
                 initial={{ opacity: 0, scale: 0.7, rotate: -6 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.85, rotate: 6 }}
                 transition={{ type: 'spring', damping: 18, stiffness: 240 }}>
-                <ItemIcon icon={cur?.icon || 'art:sugar'} id={cur?.id} size={74} />
+                <ItemIcon icon={cur?.icon} id={cur?.id} size={74} />
               </motion.div>
             </AnimatePresence>
           </div>
@@ -267,12 +261,12 @@ function YourAsks({ me, onItem, onShop, onGo, onAsk }) {
 function Shelf({ items, heat, onItem }) {
   const { t, pick } = useT();
   const pop = useMemo(() => { const m = new Map(); for (const h of heat) if (h.item?.name) m.set(h.item.name, (m.get(h.item.name) || 0) + 1); return m; }, [heat]);
-  const cats = useMemo(() => ITEM_CATS.map((c) => ({ ...c, items: items.filter((i) => i.category === c.id) })).filter((c) => c.items.length), [items]);
-  const [cat, setCat] = useState('grocery');
+  const cats = useMemo(() => ITEM_CATS.map((c) => { const its = items.filter((i) => i.category === c.id); return { ...c, items: its, pic: its[0]?.id }; }).filter((c) => c.items.length), [items]);
+  const [cat, setCat] = useState(null);
   const [all, setAll] = useState(false);
   const cur = cats.find((c) => c.id === cat) || cats[0];
   const sorted = useMemo(() => cur ? [...cur.items].sort((a, b) => (b.shops > 0) - (a.shops > 0) || (pop.get(b.name) || 0) - (pop.get(a.name) || 0)
-    || (stapleRank.get(a.slug) ?? 99) - (stapleRank.get(b.slug) ?? 99) || b.shops - a.shops || (a.nearest_m ?? 1e9) - (b.nearest_m ?? 1e9)) : [], [cur, pop]);
+    || b.shops - a.shops || (a.nearest_m ?? 1e9) - (b.nearest_m ?? 1e9)) : [], [cur, pop]);
   const shown = all ? sorted : sorted.slice(0, 9);
 
   return (
@@ -290,7 +284,7 @@ function Shelf({ items, heat, onItem }) {
                 <button key={c.id} onClick={() => { setCat(c.id); setAll(false); }}
                   className={`relative flex h-11 shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-4 text-[14px] font-semibold transition-colors ${on ? 'text-d-bg' : 'bg-d-1 text-fg ring-1 ring-black/[.06]'}`}>
                   {on && <motion.span layoutId="shelf-cat" className="absolute inset-0 rounded-full bg-pr" transition={{ type: 'spring', damping: 28, stiffness: 340 }} />}
-                  <span className="relative grid h-8 w-8 place-items-center rounded-full bg-d-bg"><ItemIcon icon={c.art} size={28} /></span>
+                  <span className="relative grid h-8 w-8 place-items-center rounded-full bg-d-bg"><ItemIcon id={c.pic} size={28} /></span>
                   <span className="relative whitespace-nowrap">{pick(c.en, c.kn)}</span>
                 </button>
               );
@@ -351,7 +345,7 @@ function ShopRings({ shops, onShop, onMap }) {
               return (
                 <div key={s.id} className="flex items-center gap-3 border-t border-black/[.05] px-3 py-3 first:border-0">
                   <button onClick={() => onShop(s)} className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-d-2"><ItemIcon icon={cat.art} size={40} /></span>
+                    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-d-2"><ShopPic id={s.id} icon={cat.icon} size={48} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold leading-tight">{pick(s.name, s.name_kn)}</span>
                       <span className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-[12.5px] text-fg-3">

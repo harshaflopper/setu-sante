@@ -1,6 +1,7 @@
 import { rpc, select, insert, uuidRe } from '@/lib/server/db';
 import { json, route, need } from '@/lib/server/http';
 import { weighedAcross } from '@/lib/server/weight';
+import { ITEM_SHOPS } from '@/lib/places';
 
 // GET /api/search?q=sugar&lat=..&lng=..&device=..&item=<uuid>&log=1
 export const GET = route(async (req) => {
@@ -17,11 +18,12 @@ export const GET = route(async (req) => {
   }
   if (!itemId || !uuidRe.test(itemId)) return json({ item: null, matches, shops: [], request: null });
 
-  const [[item], found, reqs, wt] = await Promise.all([
+  const [[item], found, reqs, wt, all] = await Promise.all([
     select(`ss_items?id=eq.${itemId}&select=id,slug,name,name_kn,unit,category,icon,mrp`),
     rpc('ss_search_nearby', { p_item: itemId, p_lat: lat, p_lng: lng, p_radius: 15000 }),
     select(`ss_requests?item_id=eq.${itemId}&status=eq.open&select=id,asks,lat,lng,created_at`),
     weighedAcross(itemId),
+    select('ss_shops?select=id,slug,name,name_kn,category,landmark,landmark_kn,lat,lng,opens,closes,phone'),
   ]);
   const shops = found.map((s) => (wt[s.shop_id] && s.price != null ? { ...s, price: wt[s.shop_id].per_kg, price_unit: 'kg', piece_kg: wt[s.shop_id].piece_kg } : s));
   const near = reqs
@@ -29,9 +31,18 @@ export const GET = route(async (req) => {
     .filter((r) => r.d < 3000)
     .sort((a, b) => a.d - b.d)[0] || null;
 
+  // Shops of the kind that normally sell this, that have not put their stock on Setu Sante yet: shown as "stock not confirmed"
+  const kinds = ITEM_SHOPS[item?.category] || [];
+  const have = new Set(shops.map((x) => x.shop_id));
+  const likely = shops.length >= 3 ? [] : all
+    .filter((x) => kinds.includes(x.category) && !have.has(x.id) && x.lat != null)
+    .map((x) => ({ ...x, distance_m: Math.round(Math.hypot((x.lat - lat) * 111000, (x.lng - lng) * 108000)) }))
+    .filter((x) => x.distance_m < 15000)
+    .sort((a, b) => a.distance_m - b.distance_m).slice(0, 3);
+
   if (p.get('log') !== '0') {
     insert('ss_searches', [{ device_id: p.get('device') || null, query: q || item?.name || '', item_id: itemId, lat, lng,
       found: shops.length > 0, shops_found: shops.length }], { returning: false }).catch(() => {});
   }
-  return json({ item, matches, shops, request: near ? { id: near.id, asks: near.asks } : null });
+  return json({ item, matches, shops, likely, request: near ? { id: near.id, asks: near.asks } : null });
 });

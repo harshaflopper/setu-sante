@@ -204,3 +204,13 @@ export function ItemIcon({ icon, id, size = 40, className = '' }) {
   const name = hasArt(icon) || !icon ? kindIcon(icon) : icon;
   return <Icon name={name} size={Math.round(size * 0.55)} className={className} />;
 }
+
+/** The shop's own signboard photo if it has one; otherwise its kind of shop as a plain icon. Never drawn art. */
+export function ShopPic({ id, icon = 'Store', size = 40, className = '' }) {
+  const [bad, setBad] = useState(false);
+  if (id && !bad) {
+    return <img src={`/api/shopphoto/${id}`} alt="" loading="lazy" onError={() => setBad(true)}
+      style={{ width: size, height: size }} className={`rounded-[12px] object-cover ${className}`} />;
+  }
+  return <Icon name={icon} size={Math.round(size * 0.55)} className={className} />;
+}

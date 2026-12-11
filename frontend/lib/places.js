@@ -1,12 +1,13 @@
-// Demo area: SIT Tumkur and the villages around it (real coordinates).
+// SIT Tumkur and the places around it (real coordinates). The real shops are on SIT Back Gate road.
 export const PLACES = [
+  { id: 'sit-back-gate', name: 'SIT Back Gate', name_kn: 'ಎಸ್‌ಐಟಿ ಹಿಂದಿನ ಗೇಟ್', lat: 13.3289, lng: 77.1207, note: 'Near you', note_kn: 'ಹತ್ತಿರ' },
   { id: 'kallahalli', name: 'Kallahalli', name_kn: 'ಕಲ್ಲಹಳ್ಳಿ', lat: 13.29578, lng: 77.14246, note: 'Village', note_kn: 'ಹಳ್ಳಿ' },
   { id: 'kyatasandra', name: 'Kyatasandra', name_kn: 'ಕ್ಯಾತಸಂದ್ರ', lat: 13.31369, lng: 77.14623, note: 'Next village', note_kn: 'ಪಕ್ಕದ ಊರು' },
   { id: 'sit', name: 'SIT campus', name_kn: 'ಎಸ್‌ಐಟಿ ಕ್ಯಾಂಪಸ್', lat: 13.3285, lng: 77.1266, note: 'College', note_kn: 'ಕಾಲೇಜು' },
   { id: 'tumakuru', name: 'Tumakuru bus stand', name_kn: 'ತುಮಕೂರು ಬಸ್ ನಿಲ್ದಾಣ', lat: 13.3409, lng: 77.1018, note: 'Town', note_kn: 'ಪಟ್ಟಣ' },
 ];
 export const HOME = PLACES[0];
-export const AREA_CENTER = { lat: 13.3205, lng: 77.1245 };
+export const AREA_CENTER = { lat: 13.3289, lng: 77.1207 };
 
 export function nearestPlace(lat, lng) {
   let best = PLACES[0], bd = Infinity;
@@ -52,13 +53,12 @@ export const ITEM_SHOPS = {
 };
 export const sellsCategory = (shopCat, itemCat) => (ITEM_SHOPS[itemCat] || []).includes(shopCat);
 
+// Quick picks: things the real shops near SIT Back Gate actually keep (ids are the shops' catalogue items, with real photos)
 export const QUICK = [
-  { q: 'Sugar', en: 'Sugar', kn: 'ಸಕ್ಕರೆ', icon: 'art:sugar' },
-  { q: 'Paracetamol 650 mg', en: 'Fever tablet', kn: 'ಜ್ವರದ ಮಾತ್ರೆ', icon: 'art:paracetamol-650' },
-  { q: 'PVC Elbow 1/2 inch', en: 'Pipe elbow', kn: 'ಪೈಪ್ ಎಲ್ಬೋ', icon: 'art:pvc-elbow' },
-  { q: 'LED Bulb 9 W', en: 'LED bulb', kn: 'ಎಲ್‌ಇಡಿ ಬಲ್ಬ್', icon: 'art:led-bulb-9w' },
-  { q: 'Mosquito Coil', en: 'Mosquito coil', kn: 'ಸೊಳ್ಳೆ ಬತ್ತಿ', icon: 'art:mosquito-coil' },
-  { q: 'Urea 45 kg', en: 'Urea', kn: 'ಯೂರಿಯಾ', icon: 'art:urea' },
-  { q: 'ORS Sachet', en: 'ORS', kn: 'ಒಆರ್‌ಎಸ್', icon: 'art:ors' },
-  { q: 'Milk', en: 'Milk', kn: 'ಹಾಲು', icon: 'art:milk' },
+  { q: 'Parle-G Biscuits', en: 'Parle-G', kn: 'ಪಾರ್ಲೆ-ಜಿ', id: '8d66900c-9c3c-42fd-94fa-ea83709a7cec' },
+  { q: 'Classmate Long Notebook', en: 'Notebook', kn: 'ನೋಟ್‌ಬುಕ್', id: '2652381a-4c2c-42fc-8ed2-c07b6b577ecf' },
+  { q: 'Wipro LED Bulb', en: 'LED bulb', kn: 'LED ಬಲ್ಬ್', id: '5137b81a-4fc3-4f84-a35f-69f08e09dbe1' },
+  { q: 'Dr. Morepen Digital Thermometer', en: 'Thermometer', kn: 'ಥರ್ಮಾಮೀಟರ್', id: '4ae69857-72b3-4905-85c7-a2d2644bd4d0' },
+  { q: 'Egg Puff', en: 'Egg puff', kn: 'ಮೊಟ್ಟೆ ಪಫ್', id: '858f5fe6-e527-49bb-aba8-aa0a73f0f5df' },
+  { q: 'Tata Salt', en: 'Salt', kn: 'ಉಪ್ಪು', id: 'ad9c8c05-778c-48d7-9d29-b7bfa8bc297b' },
 ];

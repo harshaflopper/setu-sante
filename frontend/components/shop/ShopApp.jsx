@@ -53,7 +53,7 @@ export default function ShopApp() {
     else if (waiting) { setReq(waiting); setGate('waiting'); }
     else if (saved) setSlug(saved);
     else setGate('start');
-    api('shops?lat=13.3205&lng=77.1245&radius=20000').then(setAllShops).catch(() => {});
+    api('shops?lat=13.3289&lng=77.1207&radius=20000').then(setAllShops).catch(() => {});
   }, []);
   const approved = (r) => {
     if (r.key) saveShopKey({ shop_id: r.shop_id, slug: r.slug, key: r.key });

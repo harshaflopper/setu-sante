@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { AnimatePresence, motion } from 'framer-motion';
 import SetuMap from '@/components/map/SetuMap';
 import { ShopPin } from '@/components/map/ShopPin';
-import { Icon, ItemIcon } from '@/components/ui/Icon';
+import { Icon, ItemIcon, ShopPic } from '@/components/ui/Icon';
 import { Recorder } from '@/components/ui/Recorder';
 import { Thinking } from '@/components/ui/Thinking';
 import { useToast } from '@/components/ui/Toast';
@@ -14,7 +14,7 @@ import { useT } from '@/lib/i18n';
 import { api, deviceId, deviceKey, dist, haversine, travel, vibrate } from '@/lib/client';
 import { listen } from '@/lib/realtime';
 import { pickImage } from '@/lib/media';
-import { HOME, AREA_CENTER, QUICK, sellsCategory } from '@/lib/places';
+import { HOME, AREA_CENTER, QUICK, sellsCategory, CATEGORY } from '@/lib/places';
 import { Panel } from './Panel';
 import { SearchBar } from './SearchBar';
 import { AnswerCard, ResultRow } from './ResultCard';
@@ -509,6 +509,7 @@ export default function CustomerApp() {
               ))}
             </div>
           ) : null)}
+          {res?.likely?.length > 0 && <Likely list={res.likely} item={item} onGo={(x) => goTo({ ...x, shop_id: x.id })} />}
           <div className="mt-1 flex items-center justify-center gap-1.5 text-[12px] text-fg-3"><span className="livedot h-1.5 w-1.5 rounded-full bg-ok" />{t('cu_loop')}</div>
         </div>
       );
@@ -517,6 +518,7 @@ export default function CustomerApp() {
       const relevant = shops.filter((s) => sellsCategory(s.category, item.category)).length;
       return (
         <div className="px-4 pb-8">
+          {phase === 'none' && res?.likely?.length > 0 && <div className="mb-4">{res?.likely?.length > 0 && <Likely list={res.likely} item={item} onGo={(x) => goTo({ ...x, shop_id: x.id })} />}</div>}
           <AnimatePresence mode="wait">
             {phase === 'none' ? (
               <motion.div key="none" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
@@ -570,7 +572,7 @@ export default function CustomerApp() {
         <div className="mt-4 flex flex-wrap gap-2">
           {QUICK.slice(0, 6).map((c) => (
             <button key={c.q} onClick={() => run({ text: c.q, label: pick(c.en, c.kn) })} className="flex h-11 items-center gap-1.5 rounded-full bg-d-1 pl-1.5 pr-4 text-[14px] font-medium ring-1 ring-black/[.06]">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-d-2"><ItemIcon icon={c.icon} size={28} /></span>{pick(c.en, c.kn)}
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-d-2"><ItemIcon id={c.id} size={28} /></span>{pick(c.en, c.kn)}
             </button>
           ))}
         </div>
@@ -640,9 +642,9 @@ export default function CustomerApp() {
       )}
 
       <Recorder open={rec} onDone={onVoice} onCancel={() => setRec(false)} autoStop
-        onPick={(e) => { setRec(false); const it = items.find((x) => x.slug === e.slug); run(it ? { itemId: it.id, label: e.label } : { text: e.label }); }}
+        onPick={(e) => { setRec(false); run(e.id ? { itemId: e.id, label: e.label } : { text: e.label }); }}
         onType={() => { setRec(false); setTimeout(() => document.querySelector('input[data-ask]')?.focus(), 250); }}
-        examples={[{ slug: 'sugar', icon: 'art:sugar', label: pick('Sugar', 'ಸಕ್ಕರೆ') }, { slug: 'pvc-elbow', icon: 'art:pvc-elbow', label: pick('Pipe elbow', 'ಪೈಪ್ ಎಲ್ಬೋ') }, { slug: 'paracetamol-650', icon: 'art:paracetamol-650', label: pick('Fever tablet', 'ಜ್ವರದ ಮಾತ್ರೆ') }]} />
+        examples={QUICK.slice(0, 3).map((c) => ({ slug: c.id, id: c.id, label: pick(c.en, c.kn) }))} />
       <AnimatePresence>
         {ai && (
           <motion.div className="fixed inset-0 z-[80] grid place-items-center bg-fg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -679,5 +681,31 @@ function ScanMark({ st }) {
       className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${cls}`}>
       <Icon name={st === 'has' ? 'Check' : st === 'no' ? 'X' : 'Minus'} size={14} strokeWidth={3} />
     </motion.span>
+  );
+}
+
+/** Shops of the kind that usually keep this item but have not put their stock on Setu Sante yet. Honest label, still useful. */
+function Likely({ list, item, onGo }) {
+  const { t, pick } = useT();
+  return (
+    <div className="mt-2">
+      <div className="text-[15px] font-bold">{t('lk_title')}</div>
+      <div className="mt-0.5 text-[12.5px] text-fg-3">{t('lk_sub', { item: pick(item.name, item.name_kn) })}</div>
+      <div className="mt-2.5 overflow-hidden rounded-[20px] bg-d-1 ring-1 ring-black/[.06]">
+        {list.map((x) => {
+          const cat = CATEGORY[x.category] || CATEGORY.general;
+          return (
+            <div key={x.id} className="flex items-center gap-3 border-t border-black/[.05] p-3 first:border-0">
+              <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-d-2"><ShopPic id={x.id} icon={cat.icon} size={48} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold leading-tight">{pick(x.name, x.name_kn)}</span>
+                <span className="mt-0.5 block truncate text-[12.5px] text-fg-3">{x.distance_m < 1000 ? `${x.distance_m} m` : `${(x.distance_m / 1000).toFixed(1)} km`} · {t('lk_unsure')}</span>
+              </span>
+              <button onClick={() => onGo(x)} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-pr px-4 text-[14px] font-bold text-white active:scale-95"><Icon name="Navigation" size={16} />{t('lk_go')}</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
