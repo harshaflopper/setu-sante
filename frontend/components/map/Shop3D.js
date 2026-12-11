@@ -15,7 +15,10 @@ const S_MAIN = 2.9;  // the chosen shop
 const S_SHOP = 2.2;  // other shops nearby that have the item
 const S_VIL = 1.9;   // houses and trees
 const S_PROP = 2.4;  // cattle, cart, haystacks
-const R_VIL = 150;   // metres of village around the chosen shop
+// Cheap phones (4 GB or less, or 4 cores or less) get a smaller village, fewer trees and no shadows, so the map
+// never freezes on the phones villagers actually have.
+export const LITE = typeof navigator !== 'undefined' && ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4);
+const R_VIL = LITE ? 100 : 150;   // metres of village around the chosen shop
 const NEEM = '#5E9CCF', INK = '#0B1F3A'; // 'has it' awning: monsoon-sky and white stripes; signboard in ocean night (Monsoon Sky theme)
 const SHOP_WALLS = ['#EFE6D3', '#E9DCCB', '#DDE5DD', '#EADFD9', '#F1EEE6', '#E4E1D2'];
 const GOODS = ['#C9A66B', '#B5574B', '#5E7F64', '#D8C9A8', '#8C8578', '#A9B8A0', '#C98F5E', '#6F8A9A', '#E3DCCB', '#9A6A5A'];
@@ -414,7 +417,7 @@ function buildVillage(kit, { segs, boxes, seed, bearing, others = [] }) {
   spots.sort((p, q) => p.d - q.d);
   let trees = 0, bushes = 0;
   for (const { x, z, d } of spots) {
-    if (trees >= 42) break;
+    if (trees >= (LITE ? 16 : 42)) break;
     const rd = road(x, z)[0];
     if (rd < 6.5 || (town && inside(x, z, 4))) continue;
     const grove = Math.sin(x * 0.045 + g0) * Math.cos(z * 0.04 + g1) > 0.42;
@@ -493,8 +496,8 @@ export function createShop3D() {
       scene = new THREE.Scene();
       scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc8b8, 1.85));
       sun = new THREE.DirectionalLight(0xfff2de, 2.3);
-      sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
+      sun.castShadow = !LITE;
+      sun.shadow.mapSize.set(LITE ? 512 : 1024, LITE ? 512 : 1024);
       Object.assign(sun.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, near: 20, far: 520 });
       sun.shadow.camera.updateProjectionMatrix();
       sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.35;
@@ -507,8 +510,8 @@ export function createShop3D() {
       renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
       renderer.autoClear = false;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled = !LITE;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.shadowMap.autoUpdate = false;
       loadKit().then((k) => {
         kit = k;
@@ -552,10 +555,11 @@ export function createShop3D() {
       camera.projectionMatrix = M.multiply(L);
       renderer.resetState();
       renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      if (shadowDirty || moving) renderer.shadowMap.needsUpdate = true;
+      // shadows are drawn once things stop moving, never every frame while they rise (that froze cheap phones)
+      if (moving) shadowDirty = true;
+      else if (shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
       renderer.render(scene, camera);
-      shadowDirty = false;
-      if (moving) map.triggerRepaint();
+      if (moving || shadowDirty) map.triggerRepaint();
     },
   };
 

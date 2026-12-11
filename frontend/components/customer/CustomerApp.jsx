@@ -17,7 +17,8 @@ import { pickImage } from '@/lib/media';
 import { HOME, AREA_CENTER, QUICK, sellsCategory } from '@/lib/places';
 import { Panel } from './Panel';
 import { SearchBar } from './SearchBar';
-import { AnswerCard, ResultRow, RouteCard } from './ResultCard';
+import { AnswerCard, ResultRow } from './ResultCard';
+import { DirectionsCard, TurnBanner, useLiveNav, locateOnce } from './Directions';
 import { ReserveModal, PlacePicker, Inbox } from './Sheets';
 import { ShopSheet } from './ShopSheet';
 import { Home } from './Home';
@@ -50,7 +51,6 @@ export default function CustomerApp() {
   const [mapView, setMapView] = useState(false);
   const [res, setRes] = useState(null);
   const [selected, setSelected] = useState(null);
-  const [routeView, setRouteView] = useState('shop'); // route on screen: the 3D shop close up, or the whole way
   const [route, setRoute] = useState(null);
   const [snap, setSnap] = useState('half');
   const [cover, setCover] = useState({ bottom: 0, left: 0 });
@@ -221,23 +221,62 @@ export default function CustomerApp() {
   const routeKey = useRef(null);
   useEffect(() => { if (!route) { routeKey.current = null; mapRef.current?.routeMarks?.([]); } }, [route]);
 
+  // Tap "directions": the route comes from where you really are (GPS; the saved place if Location is off).
+  // The map flies into the shop (it rises in 3D, so you know what to look for), holds a moment, then flies back
+  // out to you and the live directions start: next turn at the top, the map turning with you.
+  const reroute = useRef(null);
+  const nav = useLiveNav({ route, mapRef, lang, t, pick, onReroute: (p) => reroute.current?.(p) });
+  const navRef = useRef(nav);
+  navRef.current = nav;
+
+  async function fetchRoute(from, r) {
+    const mode = haversine(from, r) < 2500 ? 'foot' : 'car';
+    return api(`route?from=${from.lat},${from.lng}&to=${r.lat},${r.lng}&mode=${mode}`);
+  }
+  reroute.current = async (p) => {
+    const cur = route;
+    if (!cur?.shop) return;
+    toast({ title: t('nv_off'), icon: 'Route' });
+    try { const d = await fetchRoute(p, cur.shop); if (routeKey.current === cur.key) setRoute({ ...d, shop: cur.shop, key: cur.key, from: 'gps' }); } catch {}
+  };
+
   async function goTo(r) {
     setShopFor(null);
-    const mode = (r.distance_m ?? haversine(place, r)) < 2500 ? 'foot' : 'car';
+    navRef.current.stop();
+    const key = `${r.shop_id}:${Date.now()}`;
+    routeKey.current = key;
+    setRoute({ shop: r, key, loading: true, steps: [], distance: 1, duration: 60 });
+    setSelected(r.shop_id);
+    setPhase('route'); setSnap('peek');
+    // where am I really? (a far-away fix, say a phone outside the area, falls back to the saved place)
+    const gps = await locateOnce(4500);
+    const useGps = gps && haversine(gps, r) < 60000;
+    const from = useGps ? gps : place;
     try {
-      const d = await api(`route?from=${place.lat},${place.lng}&to=${r.lat},${r.lng}&mode=${mode}`);
-      const key = `${r.shop_id}:${Date.now()}`;
-      routeKey.current = key;
-      setRoute({ ...d, shop: r, key });
-      setSelected(r.shop_id);
-      setPhase('route'); setSnap('peek'); setRouteView('shop');
-      setTimeout(() => {
-        // the whole way first (tilted), then the camera flies down to the shop and it rises in 3D, however long the way
-        mapRef.current?.showShop({ id: r.shop_id, lat: r.lat, lng: r.lng }, { route: d.geometry });
-        // the landmarks on the way pop up while the whole way is on screen, matching the steps in the card
-        setTimeout(() => { if (routeKey.current === key) mapRef.current?.routeMarks(d.landmarks || []); }, 1300);
-      }, 200);
-    } catch (e) { toast({ title: t('error'), body: e.message, tone: 'bad' }); }
+      const d = await fetchRoute(from, r);
+      if (routeKey.current !== key) return;
+      const full = { ...d, shop: r, key, from: useGps ? 'gps' : 'saved' };
+      setRoute(full);
+      // 1) into the shop (3D), 2) hold so it can be seen, 3) back out to me and start guiding
+      mapRef.current?.showShop({ id: r.shop_id, lat: r.lat, lng: r.lng }, {
+        direct: true,
+        onDone: () => setTimeout(() => {
+          if (routeKey.current !== key) return;
+          mapRef.current?.routeMarks(d.landmarks || []);
+          if (useGps) navRef.current.start(gps);
+          else mapRef.current?.overview(d.geometry.coordinates);
+        }, 1800),
+      });
+    } catch (e) {
+      if (routeKey.current === key) { setRoute(null); setPhase(item && resultShops.length ? 'results' : 'idle'); }
+      toast({ title: t('error'), body: e.message, tone: 'bad' });
+    }
+  }
+  function endRoute() {
+    nav.stop(); mapRef.current?.flat?.();
+    setRoute(null); mapRef.current?.routeMarks([]);
+    if (item && resultShops.length) { setPhase('results'); setSnap('half'); mapRef.current?.fit([place, ...resultShops.slice(0, 4)]); }
+    else { setPhase('idle'); setSnap('peek'); }
   }
 
   // ---------------------------------------------------------------- ask nearby shops
@@ -441,16 +480,9 @@ export default function CustomerApp() {
       const rank = resultShops.findIndex((x) => x.shop_id === r.shop_id);
       return (
         <div className="px-4 pb-6">
-          <RouteCard route={route} place={place} view={routeView} onView={(v) => {
-            setRouteView(v);
-            if (v === 'way') mapRef.current?.overview(route.geometry.coordinates);
-            else mapRef.current?.showShop({ id: route.shop.shop_id, lat: route.shop.lat, lng: route.shop.lng }, { route: route.geometry, direct: true });
-          }} onClose={() => {
-            setRoute(null); mapRef.current?.routeMarks([]);
-            if (item && resultShops.length) { setPhase('results'); setSnap('half'); mapRef.current?.fit([place, ...resultShops.slice(0, 4)]); }
-            else { setPhase('idle'); setSnap('peek'); }
-          }} />
-          {item && rank >= 0 && (
+          <DirectionsCard route={route} place={place} nav={nav} onBack={endRoute} onEnd={endRoute}
+            onStart={() => { mapRef.current?.flat?.(); nav.start(); }} />
+          {item && rank >= 0 && !nav.on && !route.loading && (
             <div className="mt-3"><ResultRow r={r} rank={rank} item={item} onGo={() => goTo(r)} onShop={() => setShopFor({ shop: r, item })} /></div>
           )}
         </div>
@@ -563,7 +595,7 @@ export default function CustomerApp() {
 
   return (
     <main className="dark-ui fixed inset-0 overflow-hidden bg-d-bg text-fg">
-      <SetuMap ref={mapRef} center={place} me={place} theme="day" lang={lang} intro padding={padding}
+      <SetuMap ref={mapRef} center={place} me={nav.on && nav.pos ? { ...nav.pos, heading: nav.heading } : place} theme="day" lang={lang} intro padding={padding}
         shops={pins} selectedId={selected} flyToSelected={phase !== 'route'} onShopClick={(id) => {
           setSelected(id);
           if (phase === 'results') { setSnap('half'); setTimeout(() => document.getElementById(`res-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
@@ -572,6 +604,7 @@ export default function CustomerApp() {
         renderPin={(s, sel) => <ShopPin shop={s} selected={sel} pick={pick} />}
         rings={phase === 'searching' || phase === 'results' || phase === 'none' || phase === 'asked'} ringLabels={[t('map_ring_own'), t('map_ring_next')]}
         route={route?.geometry || null} arcs={arcs} />
+      <TurnBanner nav={nav} />
 
       {/* phones: home covers the map until a search or "see on the map" */}
       <AnimatePresence>
@@ -587,12 +620,12 @@ export default function CustomerApp() {
       </AnimatePresence>
 
       {/* phones: map mode */}
-      {!wide && !homeOn && (
+      {!wide && !homeOn && !nav.on && (
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 pt-[max(12px,env(safe-area-inset-top))]">
           <div className="pointer-events-auto mx-auto max-w-[560px]">{searchBar}</div>
         </div>
       )}
-      {(!homeOn || wide) && (
+      {(!homeOn || wide) && !nav.on && (
         <button aria-label={t('you_are_at')} onClick={() => mapRef.current?.flyTo({ lat: place.lat, lng: place.lng, zoom: 14, pitch: 50, duration: 1200 })}
           className="absolute right-3 top-[84px] z-20 grid h-11 w-11 place-items-center rounded-full bg-d-1 text-fg ring-1 ring-black/[.08] shadow-[0_8px_24px_rgba(17,19,24,.14)] lg:top-4">
           <Icon name="LocateFixed" size={19} />

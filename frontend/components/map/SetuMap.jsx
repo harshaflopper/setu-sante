@@ -180,14 +180,17 @@ const SetuMap = forwardRef(function SetuMap(
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m || !me) return;
+    const arrow = meMarker.current?.getElement().querySelector('[data-arrow]');
+    if (arrow) { arrow.style.opacity = me.heading == null ? '0' : '1'; arrow.style.transform = `rotate(${(me.heading || 0) - m.getBearing()}deg)`; }
     if (!meMarker.current) {
       const el = document.createElement('div');
       el.innerHTML = `<div style="position:relative;width:22px;height:22px">
         <span style="position:absolute;inset:-14px;border-radius:999px;background:rgba(22,21,19,.10);animation:ping2 2.2s cubic-bezier(0,0,.2,1) infinite"></span>
-        <span style="position:absolute;inset:0;border-radius:999px;background:#18181A;border:4px solid #FFFFFF;box-shadow:0 2px 8px rgba(22,21,19,.3)"></span></div>`;
+        <span data-arrow style="position:absolute;inset:-16px;opacity:0;transition:transform .4s"><svg viewBox="0 0 54 54" width="54" height="54"><path d="M27 2 L36 18 L18 18 Z" fill="#0B1F3A"/></svg></span>
+        <span style="position:absolute;inset:0;border-radius:999px;background:#0B1F3A;border:4px solid #FFFFFF;box-shadow:0 2px 8px rgba(22,21,19,.3)"></span></div>`;
       meMarker.current = new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(m);
     } else meMarker.current.setLngLat([me.lng, me.lat]);
-  }, [ready, me?.lat, me?.lng]);
+  }, [ready, me?.lat, me?.lng, me?.heading]);
 
   // ------------------------------------------------------------------ shop pins (React portals inside maplibre markers)
   useEffect(() => {
@@ -302,7 +305,7 @@ const SetuMap = forwardRef(function SetuMap(
   }
   /** Fly down to a shop and raise it in 3D. With a route: first the whole way (tilted), then down to the shop,
    *  looking along the last stretch of road so the shop is seen the way you will walk up to it. */
-  function focusShop(s, { coords = null, direct = false } = {}) {
+  function focusShop(s, { coords = null, direct = false, onDone = null } = {}) {
     const m = mapRef.current;
     if (!m || !s) return;
     stopFocus();
@@ -323,23 +326,26 @@ const SetuMap = forwardRef(function SetuMap(
       const go = () => {
         if (done || !live()) return;
         done = true; raiseAt(s);
-        focus.current.timer = setTimeout(() => { if (live()) { arrived.current = s.id; syncModels(); } }, 380);
+        focus.current.timer = setTimeout(() => { if (live()) { arrived.current = s.id; syncModels(); onDone?.(); } }, 380);
       };
       if (m.areTilesLoaded()) go(); else { m.once('idle', go); setTimeout(go, 1100); }
     };
-    const onEnd = (e) => { if (e.ssFocus === token) land(); };
+    // land on our own flight's end, and also when a finger stopped the flight half way (it used to stay flat for ever)
+    let flying = false;
+    const onEnd = (e) => { if (e.ssFocus === token || flying) land(); };
     m.on('moveend', onEnd);
     focus.current.off = () => m.off('moveend', onEnd);
     const flyIn = () => {
       if (!live()) return;
       m.setPadding(padRef.current);
-      m.flyTo({ center: [s.lng, s.lat], zoom: 18.3, pitch: 62, bearing, duration: 2100, curve: 1.42, essential: true }, { ssFocus: token });
+      flying = true;
+      m.flyTo({ center: [s.lng, s.lat], zoom: 18, pitch: 60, bearing, duration: 1500, curve: 1.42, essential: true }, { ssFocus: token });
     };
     if (coords?.length > 1 && !direct) {
       const b = new maplibregl.LngLatBounds();
       coords.forEach((q) => b.extend(q));
-      m.fitBounds(b, { padding: { top: 110, bottom: 50, left: 50, right: 50 }, maxZoom: 16.5, pitch: 40, bearing, duration: 1300, essential: true });
-      focus.current.timer = setTimeout(flyIn, 2200);
+      m.fitBounds(b, { padding: { top: 110, bottom: 50, left: 50, right: 50 }, maxZoom: 16.5, pitch: 40, bearing, duration: 900, essential: true });
+      focus.current.timer = setTimeout(flyIn, 1100);
     } else flyIn();
   }
   useEffect(() => {
@@ -488,7 +494,20 @@ const SetuMap = forwardRef(function SetuMap(
   useImperativeHandle(ref, () => ({
     map: () => mapRef.current,
     /** The chosen shop in 3D. With { route } (GeoJSON LineString): the whole way first, then down to the shop. */
-    showShop(shop, { route: r = null, direct = false } = {}) { focusShop(shop, { coords: r?.coordinates || null, direct }); },
+    showShop(shop, { route: r = null, direct = false, onDone = null } = {}) { focusShop(shop, { coords: r?.coordinates || null, direct, onDone }); },
+    /** Drop the 3D village and shop (back to a plain map). */
+    flat() {
+      const m = mapRef.current; if (!m) return;
+      stopFocus(); cancelAnimationFrame(anim.current.spot);
+      m.getSource('ss-spot')?.setData(EMPTY); shop3d.current?.setVillage(null);
+      arrived.current = null; syncModels();
+    },
+    /** Walking or riding: keep me in the lower part of the screen, map turned the way I'm going. */
+    follow({ lat, lng, heading = null, zoom = 17.3 }) {
+      const m = mapRef.current; if (!m) return;
+      stopFocus();
+      m.easeTo({ center: [lng, lat], zoom, pitch: 55, bearing: heading ?? m.getBearing(), padding: { ...padRef.current, top: Math.round(m.getContainer().clientHeight * 0.35) }, duration: 900, essential: true });
+    },
     /** Back out to the whole route (tilted); the shop stays standing. */
     overview(coords) {
       const m = mapRef.current;
@@ -496,7 +515,7 @@ const SetuMap = forwardRef(function SetuMap(
       stopFocus(); m.stop(); m.setPadding(padRef.current);
       const b = new maplibregl.LngLatBounds();
       coords.forEach((q) => b.extend(q));
-      m.fitBounds(b, { padding: { top: 110, bottom: 50, left: 50, right: 50 }, maxZoom: 16.5, pitch: 40, bearing: coords.length > 1 ? approachBearing(coords) : m.getBearing(), duration: 1400, essential: true });
+      m.fitBounds(b, { padding: { top: 110, bottom: 50, left: 50, right: 50 }, maxZoom: 16.5, pitch: 35, bearing: coords.length > 1 ? approachBearing(coords) : m.getBearing(), duration: 800, essential: true });
     },
     flyTo({ lat, lng, zoom, pitch, bearing, duration = 1600 }) {
       stopFocus();
