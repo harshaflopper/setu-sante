@@ -38,7 +38,7 @@ const r3 = (x) => Math.round(x * 1000) / 1000;
 const key = () => Math.random().toString(36).slice(2);
 const EMPTY = { d: '', mult: null, minus: false };
 const CAT = {
-  grocery: ['ದಿನಸಿ', 'Grocery'], dairy: ['ಹಾಲು, ಮೊಸರು', 'Dairy'], snacks: ['ತಿಂಡಿ', 'Snacks'], household: ['ಮನೆ ಬಳಕೆ', 'Household'],
+  grocery: ['ದಿನಸಿ', 'Grocery'], dairy: ['ಹಾಲು, ಮೊಸರು', 'Dairy'], snacks: ['ತಿಂಡಿ', 'Snacks'], household: ['ಮನೆ ಬಳಕೆ', 'Household'], utensils: ['ಪಾತ್ರೆ, ಪೂಜೆ', 'Vessels, puja'],
   personal: ['ಸ್ನಾನ, ಆರೈಕೆ', 'Personal care'], medical: ['ಔಷಧಿ', 'Medicine'], stationery: ['ಸ್ಟೇಷನರಿ', 'Stationery'],
   hardware: ['ಹಾರ್ಡ್‌ವೇರ್', 'Hardware'], electrical: ['ಎಲೆಕ್ಟ್ರಿಕಲ್', 'Electrical'], agri: ['ಕೃಷಿ', 'Farming'],
 };

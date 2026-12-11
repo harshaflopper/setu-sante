@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '@/components/ui/Icon';
 
-const CATS = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'general'];
+const CATS = ['kirana', 'medical', 'hardware', 'electrical', 'agri', 'utensils', 'general'];
 const TABS = [['waiting', 'Waiting'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['cancelled', 'Cancelled']];
 
 async function call(path, key, body) {

@@ -24,6 +24,7 @@ export const CATEGORY = {
   hardware: { en: 'Hardware', kn: 'ಹಾರ್ಡ್‌ವೇರ್', icon: 'Wrench', art: 'art:pvc-elbow' },
   electrical: { en: 'Electrical', kn: 'ಎಲೆಕ್ಟ್ರಿಕಲ್', icon: 'Zap', art: 'art:led-bulb-9w' },
   agri: { en: 'Agri', kn: 'ಕೃಷಿ', icon: 'Sprout', art: 'art:urea' },
+  utensils: { en: 'Vessels', kn: 'ಪಾತ್ರೆ ಅಂಗಡಿ', icon: 'CookingPot', art: 'art:bucket' },
 };
 
 // Item groups for the customer's picture shelf, in the order a villager thinks of them.
@@ -32,6 +33,7 @@ export const ITEM_CATS = [
   { id: 'dairy', en: 'Milk, curd', kn: 'ಹಾಲು, ಮೊಸರು', art: 'art:milk' },
   { id: 'snacks', en: 'Snacks', kn: 'ತಿಂಡಿ', art: 'art:parle-g' },
   { id: 'household', en: 'For the home', kn: 'ಮನೆಗೆ', art: 'art:bucket' },
+  { id: 'utensils', en: 'Vessels, puja', kn: 'ಪಾತ್ರೆ, ಪೂಜೆ', art: 'art:bucket' },
   { id: 'personal', en: 'Soap, oil', kn: 'ಸೋಪು, ಎಣ್ಣೆ', art: 'art:bath-soap' },
   { id: 'medical', en: 'Medicines', kn: 'ಔಷಧಿ', art: 'art:paracetamol-650' },
   { id: 'agri', en: 'Farming', kn: 'ಕೃಷಿ', art: 'art:urea' },
@@ -42,7 +44,7 @@ export const ITEM_CATS = [
 
 // Which kinds of shop normally sell an item category (used for "skip these shops" and asks).
 export const ITEM_SHOPS = {
-  grocery: ['kirana', 'general'], dairy: ['kirana', 'general'], snacks: ['kirana', 'general'], household: ['kirana', 'general'],
+  grocery: ['kirana', 'general'], dairy: ['kirana', 'general'], snacks: ['kirana', 'general'], household: ['kirana', 'general', 'utensils'], utensils: ['utensils', 'general'],
   personal: ['kirana', 'general', 'medical'], medical: ['medical'], hardware: ['hardware'], electrical: ['hardware', 'electrical'],
   agri: ['agri'], stationery: ['general'],
 };

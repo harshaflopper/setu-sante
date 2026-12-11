@@ -586,6 +586,7 @@ const D = {
   cat_hardware: ["ಹಾರ್ಡ್‌ವೇರ್", "Hardware"],
   cat_electrical: ["ಎಲೆಕ್ಟ್ರಿಕಲ್", "Electrical"],
   cat_agri: ["ಕೃಷಿ / ಗೊಬ್ಬರ", "Agri / fertiliser"],
+  cat_utensils: ["ಪಾತ್ರೆ ಅಂಗಡಿ", "Vessels / utensils"],
   cat_general: ["ಇತರೆ", "Other"],
   fd_title: ["ಮೊದಲ ದಿನ: ಸರಕು ಸೇರಿಸಿ", "Day one: add your stock"],
   fd_sub: ["ಒಂದು ಸಾಲು ಫೋಟೋ ತೆಗೆದು ಬೆಲೆ ಹೇಳಿ. ಸೇರಿಸಿದ ಕೂಡಲೇ ಹತ್ತಿರದ ಗ್ರಾಹಕರಿಗೆ ಕಾಣುತ್ತದೆ.", "Photograph one shelf row and say the prices. Customers nearby see it at once."],
