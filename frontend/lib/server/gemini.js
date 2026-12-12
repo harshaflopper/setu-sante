@@ -2,7 +2,9 @@
 import 'server-only';
 
 // Main model first. Others are backups: they start when the one before fails, or after `hedgeMs` if it is slow.
-const MODELS = ['gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+// gemini-2.5-flash is not given to new accounts (404, fails at once, so the next model starts immediately);
+// gemini-flash-latest was dropped: it took over 30 s on every key (tested 2026-12-12).
+const MODELS = ['gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest'];
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 function bodyFor(model, body) {
