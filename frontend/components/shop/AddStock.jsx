@@ -133,6 +133,11 @@ export function AddStock({ open, shop, onClose, onSaved }) {
       }));
       setFlash((f) => ({ ...f, ...fl }));
       if (!out.updates.length) toast({ title: t('iv_heard'), body: out.transcript || '…' });
+      else {
+        // ask back for any count still missing, by name, so he just says the number next
+        const left = items.filter((x) => !(Number(out.updates.find((y) => y.key === x.key)?.qty ?? x.qty) > 0));
+        if (left.length) { setNeedQty(true); toast({ title: t('iv_need_qty'), body: left.map((x) => pick(x.name, x.name_kn)).join(', ') }); }
+      }
       vibrate(12);
     } catch (e) { toast({ title: t('error'), body: e.message, tone: 'bad' }); }
     setBusy(false);

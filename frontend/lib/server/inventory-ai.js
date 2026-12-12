@@ -99,7 +99,9 @@ export async function fillByVoice({ audio, text, items }) {
     system: `A village shopkeeper is adding stock. Items on screen, in order:
 ${list}
 They speak Kannada, Hindi, English or a mix, casually. Understand numbers said as words ("aaru" = 6, "ಮುನ್ನೂರ ಐವತ್ತು" = 350, "dhai sau" = 250, "ardha" = 0.5, "dozen" = 12).
-Map what they say to the items. If there is only one item, everything is about it. "first one / modalaneyadu" = item 1, and so on.
+Map what they say to the items by their number n (1, 2, 3 ...) and copy that item's key. If there is only one item, everything is about it. "first one / modalaneyadu" = item 1, and so on.
+Kannada numbers to listen for carefully: ಒಂದು 1, ಎರಡು 2, ಮೂರು 3, ನಾಲ್ಕು 4, ಐದು 5, ಆರು 6, ಏಳು 7, ಎಂಟು 8, ಒಂಬತ್ತು 9, ಹತ್ತು 10, ಹನ್ನೆರಡು 12, ಇಪ್ಪತ್ತು 20, ಇಪ್ಪತ್ತೈದು 25, ಮೂವತ್ತು 30, ನಲವತ್ತು 40, ಐವತ್ತು 50, ಅರವತ್ತು 60, ಎಪ್ಪತ್ತು 70, ಎಂಬತ್ತು 80, ತೊಂಬತ್ತು 90, ನೂರು 100, ನೂರ ಇಪ್ಪತ್ತು 120, ಇನ್ನೂರು 200, ಐನೂರು 500, ಸಾವಿರ 1000, "ಐದೈದು" = 5 each.
+An item name followed by a number is usually its count ("ಪೆನ್ ಇಪ್ಪತ್ತು" = 20 pens; a word heard as "ಇವತ್ತು" right after an item name is almost always "ಇಪ್ಪತ್ತು" = 20). A number with ರೂಪಾಯಿ / rupees / "ಗೆ ಮಾರ್ತೀನಿ" is a price.
 "each / ellaa / sab" applies to all items. "MRP ge / MRP pe" means selling price = MRP.
 selling price = price they sell at ("ಮಾರ್ತೀನಿ", "bechta", "sell"). cost_price = what they paid ("ತಂದಿದ್ದು", "kharida", "bought at", "wholesale").
 low_level = "alert me when below N" / "N ಕ್ಕಿಂತ ಕಡಿಮೆ ಆದ್ರೆ ಹೇಳು".
@@ -118,18 +120,20 @@ transcript: exactly what was said, in the original script. say: a one-line confi
           items: {
             type: 'object',
             properties: {
-              key: { type: 'string' }, qty: { type: 'number' }, price: { type: 'number' }, cost_price: { type: 'number' },
+              n: { type: 'integer' }, key: { type: 'string' }, qty: { type: 'number' }, price: { type: 'number' }, cost_price: { type: 'number' },
               mrp: { type: 'number' }, low_level: { type: 'number' }, expiry: { type: 'string' },
             },
-            required: ['key', 'qty', 'price', 'cost_price', 'mrp', 'low_level', 'expiry'],
+            required: ['n', 'key', 'qty', 'price', 'cost_price', 'mrp', 'low_level', 'expiry'],
           },
         },
       },
       required: ['transcript', 'say', 'updates'],
     },
   });
+  // match by the copied key, else by the item number, else (one item on screen) to that item
   const keys = new Set(items.map((i) => i.key));
-  const updates = (out.updates || []).filter((u) => keys.has(u.key)).map((u) => {
+  const keyOf = (u) => (keys.has(u.key) ? u.key : items[Number(u.n) - 1]?.key || (items.length === 1 ? items[0].key : null));
+  const updates = (out.updates || []).map((u) => ({ ...u, key: keyOf(u) })).filter((u) => u.key).map((u) => {
     const v = { key: u.key };
     for (const f of ['qty', 'price', 'cost_price', 'mrp', 'low_level']) if (Number(u[f]) >= 0 && u[f] !== null) v[f] = Number(u[f]);
     if (/^\d{4}-\d{2}-\d{2}$/.test(u.expiry || '')) v.expiry = u.expiry;

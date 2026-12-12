@@ -33,13 +33,18 @@ export async function geminiJSON({ system, parts, schema, timeoutMs = 45000, mod
   const order = keys.map((_, i) => keys[(start + i) % keys.length]);
   // every model with the first key, then every model with the next key, and so on
   const tries = order.flatMap((key) => models.map((model) => ({ model, key })));
+  // With audio, a strict responseSchema makes Gemini take ~40 s instead of ~5 s (measured 2026-12-12 on Kannada
+  // voice notes, every flash model). So for audio the shape goes into the instructions and the reply is checked here.
+  const hasAudio = parts.some((p) => /^audio\//.test(p?.inline_data?.mime_type || ''));
+  const loose = schema && hasAudio;
+  const sys = loose ? `${system || ''}\n\nReply with ONLY one JSON value matching this JSON schema (every required field present):\n${JSON.stringify(schema)}` : system;
   const body = {
-    ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+    ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
     contents: [{ role: 'user', parts }],
     generationConfig: {
       temperature: 0.1,
       responseMimeType: 'application/json',
-      ...(schema ? { responseSchema: schema } : {}),
+      ...(schema && !loose ? { responseSchema: schema } : {}),
       thinkingConfig: { thinkingBudget: 0 },
     },
   };
@@ -75,7 +80,9 @@ export async function geminiJSON({ system, parts, schema, timeoutMs = 45000, mod
           const data = await res.json();
           if (!res.ok) throw new Error(data?.error?.message || `Gemini ${res.status}`);
           const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-          finish(resolve, JSON.parse(text));
+          const out = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+          if (loose && (out === null || typeof out !== 'object')) throw new Error('Bad AI reply');
+          finish(resolve, out);
         })
         .catch((e) => {
           settled = true;
