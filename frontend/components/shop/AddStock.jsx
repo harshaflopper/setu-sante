@@ -236,7 +236,7 @@ export function AddStock({ open, shop, onClose, onSaved }) {
                       <div className="flex gap-3">
                         <div className="relative h-[64px] w-[64px] shrink-0 overflow-hidden rounded-2xl bg-d-2">
                           {x.thumb && <img src={x.thumb} alt="" className="h-full w-full object-cover" />}
-                          {items.length > 1 && <span className="absolute left-0 top-0 grid h-5 min-w-5 place-items-center rounded-br-lg bg-white px-1 text-[11px] font-bold text-d-bg">{i + 1}</span>}
+                          {items.length > 1 && <span className="absolute left-0 top-0 grid h-5 min-w-5 place-items-center rounded-br-lg bg-pr px-1 text-[11px] font-bold text-white">{i + 1}</span>}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-[17px] font-semibold leading-tight">{pick(x.name, x.name_kn)}</div>
@@ -315,15 +315,15 @@ function Field({ label, value, unit, pre, big, date, note, warn, flashAt, missin
   const has = value !== null && value !== undefined && value !== '';
   const shown = date ? (has ? new Date(value + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' }) : '') : has ? nf(value) : '';
   return (
-    <motion.label key={flashAt || 0} initial={flashAt ? { backgroundColor: '#5A5A60' } : false} animate={{ backgroundColor: missing ? 'rgba(240,70,75,0.14)' : big ? '#26262A' : '#1C1C1F' }} transition={{ duration: 1.2 }}
-      className={`relative flex min-h-[64px] cursor-text flex-col justify-between rounded-2xl px-2.5 py-2 ${big ? 'row-span-2' : ''} ${missing ? 'ring-1 ring-hot' : ''}`}
+    <motion.label key={flashAt || 0} initial={flashAt ? { backgroundColor: '#9AC5E6' } : false} animate={{ backgroundColor: missing ? '#FBE8E6' : big ? '#E6EFF7' : '#FFFFFF' }} transition={{ duration: 1.2 }}
+      className={`relative flex min-h-[64px] cursor-text flex-col justify-between rounded-2xl px-2.5 py-2 ring-1 ${big ? 'row-span-2' : ''} ${missing ? 'ring-2 ring-hot' : 'ring-black/[.08]'}`}
       onClick={() => setEdit(true)}>
       <span className={`text-[11.5px] font-medium ${missing || warn ? 'text-hot' : 'text-fg-3'}`}>{label}</span>
       {edit ? (
         <input autoFocus type={date ? 'date' : 'number'} inputMode={date ? undefined : 'decimal'} defaultValue={value ?? ''}
           onBlur={(e) => { setEdit(false); const v = e.target.value; onChange(v === '' ? null : date ? v : Number(v)); }}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          className={`num w-full bg-transparent font-semibold text-fg outline-none [color-scheme:dark] ${big ? 'text-[34px]' : 'text-[19px]'}`} />
+          className={`num w-full bg-transparent font-semibold text-fg outline-none ${big ? 'text-[34px]' : 'text-[19px]'}`} />
       ) : (
         <span className={`num font-semibold leading-none ${big ? 'text-[38px]' : date ? 'text-[15px]' : 'text-[19px]'} ${has ? 'text-fg' : 'text-fg-3'}`}>
           {has ? <>{pre && <span className="mr-0.5 text-[0.7em] text-fg-3">{pre}</span>}{shown}</> : '—'}

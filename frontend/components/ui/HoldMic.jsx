@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/lib/i18n';
-import { vibrate } from '@/lib/client';
+import { vibrate, clientLog } from '@/lib/client';
 import { record } from '@/lib/media';
 
 const SILENCE_MS = 1700;   // this long quiet after speaking = done
@@ -41,16 +41,17 @@ export function useTapMic({ onAudio, onText, busy }) {
       }
       setRec({ text: `${final}${interim}`.trim() });
     };
-    r.onerror = (e) => { err = e.error; };
+    r.onerror = (e) => { err = e.error; clientLog('sr_error', { err: e.error }); };
     r.onend = () => {
       srRef.current = null; setRec(null); vibrate(12);
       const said = `${final}${interim}`.trim();
+      clientLog('sr_end', { said: said.slice(0, 80), err, lang: r.lang });
       if (said) return onText(said);
       if (err && !['no-speech', 'aborted'].includes(err)) { noSR.current = true; return start(); } // speech service failed: record audio instead
       toast({ title: t('mic_nothing') });
     };
     srRef.current = r;
-    try { r.start(); vibrate(15); setRec({ text: '' }); } catch { srRef.current = null; noSR.current = true; start(); }
+    try { r.start(); vibrate(15); setRec({ text: '' }); clientLog('sr_start', { lang: r.lang }); } catch (e) { clientLog('sr_start_fail', { m: String(e?.message || e) }); srRef.current = null; noSR.current = true; start(); }
   }
 
   async function stop() {
@@ -67,6 +68,7 @@ export function useTapMic({ onAudio, onText, busy }) {
   async function start() {
     if (ref.current || starting.current || srRef.current || busy) return;
     if (SR && onText && !noSR.current) return listen();
+    clientLog('rec_start', { sr: !!SR, onText: !!onText, noSR: noSR.current });
     starting.current = true; stopAsked.current = false;
     let r;
     try { r = await record(); } catch { starting.current = false; toast({ title: t('mic_denied'), tone: 'bad' }); return; }

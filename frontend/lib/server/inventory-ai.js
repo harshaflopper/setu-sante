@@ -91,6 +91,7 @@ ${catalogPrompt(items)}`,
 
 /** One voice note (or text) fills qty / prices / expiry for the items on screen. */
 export async function fillByVoice({ audio, text, items }) {
+  const t0 = Date.now();
   const today = new Date().toISOString().slice(0, 10);
   const list = items.map((i, n) => `${n + 1}. key=${i.key} | ${i.name}${i.name_kn ? ' / ' + i.name_kn : ''} | unit ${i.unit}` +
     ` | now: qty ${i.qty ?? '?'}, selling ${i.price ?? '?'}, cost ${i.cost_price ?? '?'}, MRP ${i.mrp ?? '?'}, expiry ${i.expiry ?? '?'}`).join('\n');
@@ -139,6 +140,7 @@ transcript: exactly what was said, in the original script. say: a one-line confi
     if (/^\d{4}-\d{2}-\d{2}$/.test(u.expiry || '')) v.expiry = u.expiry;
     return v;
   });
+  console.log('[fill]', audio ? 'audio' : 'text', `${Date.now() - t0}ms`, `items=${items.length}`, `updates=${updates.length}`, JSON.stringify(updates).slice(0, 160), (text || out.transcript || '').slice(0, 80));
   return { transcript: out.transcript || '', say: out.say || '', updates };
 }
 

@@ -128,3 +128,8 @@ export function isOpen(opens, closes) {
 }
 
 export const vibrate = (p = 12) => { try { navigator.vibrate?.(p); } catch {} };
+
+/** Fire-and-forget step log for the server (voice diagnostics on real phones). */
+export function clientLog(ev, data = {}) {
+  try { fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ev, data }), keepalive: true }).catch(() => {}); } catch {}
+}
