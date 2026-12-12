@@ -7,6 +7,12 @@ import { catalog } from './catalog';
 import { sellsCategory } from '@/lib/places';
 
 const n = (v) => Number(v || 0);
+const OWN_LINE = {
+  utensils: ['utensils'], kirana: ['grocery', 'dairy', 'snacks', 'household', 'personal'], general: ['grocery', 'dairy', 'snacks', 'household', 'personal'],
+  medical: ['medical', 'personal'], hardware: ['hardware', 'electrical'], electrical: ['electrical', 'hardware'],
+  stationery: ['stationery'], bakery: ['snacks', 'dairy'], agri: ['agri'],
+};
+const ownLine = (shopCat, itemCat) => (OWN_LINE[shopCat] || [itemCat]).includes(itemCat);
 export const istDay = (d = new Date()) => new Date(d.getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 export async function paperFacts(shop) {
@@ -41,10 +47,10 @@ export async function paperFacts(shop) {
     sells: sellsCategory(shop.category, cat[d.item_id]),
   })).sort((a, b) => b.searches - a.searches);
   // ---- predictive: searched near you this week, not kept in your shop (whether or not another shop had it)
-  const notHere = searched.filter((s) => s.have <= 0 && s.sells && s.searches + s.asks > 0)
+  const notHere = searched.filter((s) => s.have <= 0 && ownLine(shop.category, cat[s.item_id]) && s.searches + s.asks > 0)
     .sort((a, b) => (b.searches + b.asks) - (a.searches + a.asks))
     .map((s) => ({ ...s, people: s.searches + s.asks, nowhere: s.not_found + s.asks > 0 && s.not_found >= s.searches / 2 }));
-  const missed = searched.filter((s) => s.have <= 0 && s.sells && s.not_found + s.asks > 0)
+  const missed = searched.filter((s) => s.have <= 0 && ownLine(shop.category, cat[s.item_id]) && s.not_found + s.asks > 0)
     .sort((a, b) => (b.not_found + b.asks) - (a.not_found + a.asks));
 
   const days = (sales.days || []).map((d) => ({ day: d.day, total: n(d.total), bills: n(d.bills) }));
@@ -91,13 +97,20 @@ export async function paperFacts(shop) {
     edition: Math.max(1, Math.round((Date.now() - new Date(shop.created_at || Date.now())) / 86400e3) + 1),
     shop: { name: shop.name, name_kn: shop.name_kn, village: shop.village, village_kn: shop.village_kn, landmark_kn: shop.landmark_kn },
     area: {
-      searches_7d: points.length,
-      missed_7d: points.filter((p) => !p.found).length,
+      searches_7d: points.filter((p) => ownLine(shop.category, cat[p.item_id])).length,
+      missed_7d: points.filter((p) => !p.found && ownLine(shop.category, cat[p.item_id])).length,
       per_day: Object.entries(perDay).map(([day, v]) => ({ day, ...v })),
       // only what this kind of shop sells (or already has): a kirana paper should not tell the owner to stock pipes
-      searched: searched.filter((x) => x.sells || x.have > 0).slice(0, 8),
+      searched: searched.filter((x) => ownLine(shop.category, cat[x.item_id]) || x.have > 0).slice(0, 8),
       missed: missed.slice(0, 4).map((m) => ({ ...m, people: m.not_found + m.asks })),
       not_here: notHere.slice(0, 8),
+      // where the people who searched for the lead item were, in metres from the shop (east = +x, north = +y)
+      dots: (() => {
+        const id = (missed[0] || notHere[0])?.item_id;
+        if (!id || shop.lat == null) return [];
+        return points.filter((p) => p.item_id === id && p.lat != null)
+          .map((p) => ({ x: Math.round((p.lng - shop.lng) * 108000), y: Math.round((p.lat - shop.lat) * 111000) })).slice(0, 60);
+      })(),
     },
     week,
     sales: { yesterday: ydayRow, avg_per_day: Math.round(avg), days, top: (sales.top || []).map((t) => ({ ...t, qty: n(t.qty) })) },

@@ -186,7 +186,7 @@ const KIND = [
   [/milk|curd|ghee|(^|[^c])oil|water|juice|liquid|sanitizer/, 'Droplets'], [/mosquito|coil|agarbatti|candle|match/, 'Flame'], [/bulb|tube|led|switch|plug|wire|extension|fan|socket/, 'Zap'],
   [/pipe|elbow|tap|valve|pvc/, 'Cylinder'], [/tablet|syrup|paracetamol|medicine|ors|bandage|cotton|thermometer/, 'Pill'],
   [/pen|pencil|notebook|book|eraser|geometry|marker/, 'PencilRuler'], [/bread|bun|puff|cake|pastry|biscuit|parle|cookie|rusk/, 'Croissant'],
-  [/urea|seed|fertili|dap|pesticide/, 'Sprout'], [/cooker|plate|tumbler|pot|vessel|kadai|bucket|lota|chombu|lamp/, 'CookingPot'],
+  [/urea|seed|fertili|dap|pesticide/, 'Sprout'], [/cooker|plate|tumbler|pot|vessel|kadai|bucket|lota|chombu|lamp|tiffin|thali|deepa|tawa|bowl/, 'CookingPot'],
   [/soap|paste|shampoo|surf|detergent|vim/, 'Sparkles'], [/screw|hammer|nail|tool|cement|tape/, 'Wrench'],
 ];
 function kindIcon(icon = '') {
@@ -202,7 +202,7 @@ export function ItemIcon({ icon, id, size = 40, className = '' }) {
     return <img src={`/api/itemphoto/${id}`} alt="" loading="lazy" onError={() => setBad(true)}
       style={{ width: size, height: size }} className={`rounded-[10px] bg-white object-contain ${className}`} />;
   }
-  const name = hasArt(icon) || !icon ? kindIcon(icon) : icon;
+  const name = !icon || String(icon).startsWith('art:') || hasArt(icon) ? kindIcon(icon) : icon;
   return <Icon name={name} size={Math.round(size * 0.55)} className={className} />;
 }
 

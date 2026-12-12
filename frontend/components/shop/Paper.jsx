@@ -1,7 +1,7 @@
 'use client';
 // Daily Shop Paper: one printed newspaper page, read by scrolling, like the paper that comes every morning.
 // Made only from this shop's bills, khata and stock plus what people nearby searched for. No charts, no cards.
-//   masthead with ears · lead story · news in brief (two columns) · today's rates box · Wanted classifieds
+//   masthead · lead story with a map of who searched · ಮುನ್ನೋಟ (what to bring) · ಹಿನ್ನೋಟ (how the week went)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Icon, ItemIcon } from '@/components/ui/Icon';
@@ -42,11 +42,9 @@ export function Paper({ shop, onAdd }) {
   const wk = f.week;
   const lead = f.area.missed[0] || (notHere[0] && { ...notHere[0], people: notHere[0].people });
   const dayName = (d) => { const x = new Date(d + 'T00:00:00'); return kn ? KN_DAYS[x.getDay()] : x.toLocaleDateString('en-IN', { weekday: 'long' }); };
-  const qty = (q, unit) => `${nf(q)} ${kn ? UNIT_KN[unit] || unit : unit}`;
-  const alsoMissed = f.area.missed.length ? f.area.missed.slice(1, 4) : [];
+  const qty = (q, unit) => `${nf(q)} ${kn ? (unit === 'pc' ? 'ಪೀಸ್' : UNIT_KN[unit] || unit) : unit}`;
   const y = f.sales.yesterday;
 
-  const rates = p.rates || [];
 
   return (
     <div className="pb-28">
@@ -83,44 +81,33 @@ export function Paper({ shop, onAdd }) {
           )}
           {lead && (
             <figure className="mt-3">
-              <div className="relative grid h-[150px] place-items-center overflow-hidden bg-[#E7E0D0]">
-                <ItemIcon icon={p.icons?.[lead.item_id]} id={lead.item_id} size={130} />
-              </div>
-              <figcaption className={`mt-1.5 border-b border-news-ink/25 pb-1.5 text-[12px] italic leading-snug text-news-ink/75 ${serif}`}>
-                {t('np_caption', { item: nm(lead), n: lead.people })}
-              </figcaption>
+              <DotMap dots={f.area.dots || []} item={lead} icon={p.icons?.[lead.item_id]} serif={serif} />
             </figure>
           )}
           {(lead || !f.season) && (
-            <p className={`mt-3 text-[16px] leading-[1.62] ${serif}`}>
+            <p className={`mt-2.5 text-[15px] leading-[1.55] ${serif}`}>
               <b>{dateline}</b>{' '}
-              {lead ? `${t('np_fact', { n: lead.people, item: nm(lead) })} ${t('np_then')}` : W('standfirst')}
-            </p>
-          )}
-          {alsoMissed.length > 0 && (
-            <p className={`mt-2 text-[16px] leading-[1.62] ${serif}`}>
-              {t('np_also', { list: alsoMissed.map((m) => t('np_also_one', { item: nm(m), n: m.people })).join(', ') })}
+              {lead ? t('np_fact', { n: lead.people, item: nm(lead) }) : W('standfirst')}
             </p>
           )}
           {lead && (
-            <div className="mt-3.5">
-              <button onClick={onAdd} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-news-ink text-[16px] font-bold text-news active:opacity-90">
+            <div className="mt-3">
+              <button onClick={onAdd} className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] bg-news-ink text-[16px] font-bold text-news active:opacity-90">
                 <Icon name="Truck" size={19} strokeWidth={2.2} />{t('td_stock')}
               </button>
-              <p className="mt-1.5 text-center text-[12px] leading-snug text-news-ink/70">{t('np_came_s')}</p>
             </div>
           )}
         </section>
 
         {/* ===== ಮುನ್ನೋಟ: predictive, what to bring next ===== */}
         <Band serif={serif} title={t('np_pred')} sub={t('np_pred_s')} />
-        {notHere.length > 0 && (
+        {notHere.filter((x) => x.item_id !== lead?.item_id).length > 0 && (
           <section>
             <h3 className={`text-[20px] font-black leading-[1.25] ${serif}`}>{t('np_nh_h')}</h3>
             <div className="mt-2 divide-y divide-news-ink/20 border-y border-news-ink/50">
-              {notHere.slice(0, 6).map((x, i) => (
+              {notHere.filter((x) => x.item_id !== lead?.item_id).slice(0, 4).map((x, i) => (
                 <div key={x.item_id} className="flex items-center gap-2.5 py-2">
-                  <span className="num w-4 shrink-0 text-[13px] font-bold text-news-ink/60">{i + 1}</span>
+                  <span className="num w-4 shrink-0 text-[13px] font-bold text-news-ink/60">{i + 2}</span>
                   <ItemIcon icon={p.icons?.[x.item_id]} id={x.item_id} size={34} className="shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-[15.5px] font-bold leading-tight ${serif}`}>{nm(x)}</span>
@@ -133,17 +120,19 @@ export function Paper({ shop, onAdd }) {
                 </div>
               ))}
             </div>
-            <p className={`mt-1.5 text-[12.5px] italic leading-snug text-news-ink/75 ${serif}`}>{t('np_nh_s')}</p>
+            
           </section>
         )}
         {f.running_out.length > 0 && (
           <section className="mt-5">
             <h3 className={`text-[18px] font-black leading-tight ${serif}`}>{t('np_end_h')}</h3>
             <div className="mt-1.5 divide-y divide-news-ink/20 border-y border-news-ink/40">
-              {f.running_out.map((x) => (
-                <div key={x.item_id} className="flex items-baseline gap-2 py-2">
-                  <span className={`min-w-0 flex-1 truncate text-[15px] font-bold ${serif}`}>{nm(x)}</span>
-                  <span className="shrink-0 text-[12.5px] text-news-ink/75">{t('np_end_row', { d: nf(Math.max(1, Math.round(x.days_left))) })}</span>
+              {f.running_out.slice(0, 3).map((x) => (
+                <div key={x.item_id} className="flex items-center gap-2 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-[15px] font-bold leading-tight ${serif}`}>{nm(x)}</span>
+                    <span className="block text-[12px] text-news-ink/75">{t('np_end_row', { d: nf(Math.max(1, Math.round(x.days_left))) })}</span>
+                  </span>
                   <span className="shrink-0 bg-news-ink px-1.5 py-0.5 text-[12px] font-bold text-news">{t('np_end_bring', { q: qty(x.bring, x.unit) })}</span>
                 </div>
               ))}
@@ -151,13 +140,10 @@ export function Paper({ shop, onAdd }) {
           </section>
         )}
 
-        {/* the season box, when the lead is about missed demand */}
-        {lead && f.season && (
-          <section className="mt-6 border-y-2 border-news-ink py-3">
-            <div className={`text-[13px] font-bold uppercase tracking-[.12em] text-news-ink/70`}>{t('np_k_season')}</div>
-            <h3 className={`mt-1 text-[20px] font-black leading-tight ${serif}`}>{t('np_season_h', { s: pick(f.season.en, f.season.kn) })}</h3>
-            <p className={`mt-1.5 text-[14.5px] leading-[1.55] ${serif}`}>{pick(f.season.tip_en, f.season.tip_kn)}</p>
-          </section>
+        {f.season && (
+          <p className={`mt-3 border-l-[3px] border-news-red pl-2.5 text-[13.5px] leading-[1.5] ${serif}`}>
+            <b>{t('np_season_h', { s: pick(f.season.en, f.season.kn) })}.</b> {pick(f.season.tip_en, f.season.tip_kn)}
+          </p>
         )}
 
         {/* ===== ಹಿನ್ನೋಟ: descriptive, how the shop did this week ===== */}
@@ -185,11 +171,11 @@ export function Paper({ shop, onAdd }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {wk.top.map((x, i) => (
+                    {wk.top.slice(0, 4).map((x, i) => (
                       <tr key={x.item_id || x.name} className="border-b border-news-ink/15 last:border-0">
                         <td className={`py-[7px] pl-2.5 text-[14px] leading-tight ${serif}`}><span className="num mr-1.5 text-news-ink/55">{i + 1}.</span>{nm(x)}</td>
-                        <td className="num py-[7px] text-right text-[13.5px]">{qty(x.qty, x.unit)}</td>
-                        <td className="num py-[7px] pr-2.5 text-right text-[14px] font-bold">{rupee(x.amount)}</td>
+                        <td className="num whitespace-nowrap py-[7px] pl-1 text-right text-[13px]">{qty(x.qty, x.unit)}</td>
+                        <td className="num whitespace-nowrap py-[7px] pl-2 pr-2.5 text-right text-[14px] font-bold">{rupee(x.amount)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -201,7 +187,7 @@ export function Paper({ shop, onAdd }) {
                 <div className="pr-3">
                   {wk.slow.length > 0 && <>
                     <h3 className={`text-[16px] font-black leading-tight ${serif}`}>{t('np_slow_h')}</h3>
-                    {wk.slow.map((x) => (
+                    {wk.slow.slice(0, 2).map((x) => (
                       <p key={x.item_id} className={`mt-1.5 text-[13.5px] leading-[1.45] ${serif}`}><b>{nm(x)}</b>: {t('np_slow_row', { s: nf(x.sold), q: qty(x.qty, x.unit) })}</p>
                     ))}
                   </>}
@@ -209,7 +195,7 @@ export function Paper({ shop, onAdd }) {
                 <div className="border-l border-news-ink/30 pl-3">
                   {f.expiring.length > 0 && <>
                     <h3 className={`text-[16px] font-black leading-tight ${serif}`}>{t('np_exp_h')}</h3>
-                    {f.expiring.slice(0, 3).map((x) => (
+                    {f.expiring.slice(0, 2).map((x) => (
                       <p key={x.item_id} className={`mt-1.5 text-[13.5px] leading-[1.45] ${serif}`}><b>{nm(x)}</b>: {t('np_exp_row', { d: nf(Math.max(0, x.days_left)) })}</p>
                     ))}
                   </>}
@@ -220,7 +206,7 @@ export function Paper({ shop, onAdd }) {
               <section className="mt-5">
                 <h3 className={`text-[18px] font-black leading-tight ${serif}`}>{t('np_udh_h', { amt: rupee(f.udhaar.outstanding) })}</h3>
                 <div className="mt-1.5 divide-y divide-news-ink/20 border-y border-news-ink/40">
-                  {f.udhaar.top.map((x) => (
+                  {f.udhaar.top.slice(0, 3).map((x) => (
                     <div key={x.name} className="flex items-baseline gap-2 py-2">
                       <span className={`min-w-0 flex-1 truncate text-[15px] font-bold ${serif}`}>{x.name}</span>
                       {x.promise_on && x.promise_on <= f.day && <span className="shrink-0 text-[11.5px] font-bold text-news-red">{t('np_udh_promise')}</span>}
@@ -233,67 +219,12 @@ export function Paper({ shop, onAdd }) {
           </>
         )}
 
-        {/* the shops around: who else is on Setu Sante near you */}
-        {f.neighbours?.length > 0 && (
-          <>
-            <SectionHead serif={serif}>{t('np_around')}</SectionHead>
-            <div className="divide-y divide-news-ink/20 border-y border-news-ink/40">
-              {f.neighbours.map((x) => (
-                <div key={x.id} className="flex items-baseline gap-2 py-2">
-                  <span className={`min-w-0 flex-1 truncate text-[15px] font-bold ${serif}`}>{pick(x.name, x.name_kn)}</span>
-                  <span className="shrink-0 text-[12px] text-news-ink/70">{t('np_around_n', { n: x.items })}</span>
-                  <span className="num w-[58px] shrink-0 text-right text-[12.5px] font-semibold">{x.m < 1000 ? `${x.m} m` : `${(x.m / 1000).toFixed(1)} km`}</span>
-                </div>
-              ))}
-            </div>
-            <p className={`mt-1.5 text-[12px] italic leading-snug text-news-ink/70 ${serif}`}>{t('np_around_s')}</p>
-          </>
-        )}
-
-        {/* today's rates: the box every Kannada paper carries, here with this shop's own prices */}
-        {rates.length > 0 && (
-          <section className="mt-6 border-[1.5px] border-news-ink">
-            <div className="flex items-baseline justify-between gap-2 bg-news-ink px-2.5 py-1.5 text-news">
-              <span className={`text-[17px] font-bold ${serif}`}>{t('np_rates')}</span>
-              <span className="text-[11px] opacity-80">{t('np_rates_s', { n: Math.max(...rates.map((r) => Number(r.shops))) })}</span>
-            </div>
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-news-ink/40 text-[11px] text-news-ink/70">
-                  <th className="py-1 pl-2.5 text-left font-semibold">{t('np_r_item')}</th>
-                  <th className="py-1 text-right font-semibold">{t('np_r_mine')}</th>
-                  <th className="py-1 pr-2.5 text-right font-semibold">{t('np_r_near')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rates.map((r) => {
-                  const mine = Number(r.mine), lo = Number(r.lo), hi = Number(r.hi);
-                  const mark = mine > lo && mine >= hi ? '▲' : mine < hi && mine <= lo ? '▼' : '';
-                  return (
-                    <tr key={r.item_id} className="border-b border-news-ink/15 last:border-0">
-                      <td className={`py-[7px] pl-2.5 text-[14px] leading-tight ${serif}`}>{nm(r)}<span className="text-[11px] text-news-ink/60"> /{per(r.unit, kn)}</span></td>
-                      <td className="num py-[7px] text-right text-[14px] font-bold">
-                        <span className="inline-block w-3 text-[10px] font-normal">{mark}</span>{money(mine, r.unit)}
-                      </td>
-                      <td className="num py-[7px] pr-2.5 text-right text-[13.5px] text-news-ink/75">
-                        {lo === hi ? money(lo, r.unit) : `${money(lo, r.unit)}–${money(hi, r.unit).replace('₹', '')}`}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <div className="border-t border-news-ink/40 px-2.5 py-1 text-[10.5px] leading-snug text-news-ink/70">{t('np_r_key')}</div>
-          </section>
-        )}
-
         {/* footer */}
-        <div className="mt-6 border-t-[3px] border-double border-news-ink pt-2.5 text-center">
-          <div className={`text-[15px] font-bold ${serif}`}>{t('np_next')}</div>
-          <div className="mx-auto mt-1 max-w-[290px] text-[11px] leading-snug text-news-ink/60">{t('pp_footer')}</div>
+        <div className="mt-5 flex items-center justify-between gap-2 border-t-[3px] border-double border-news-ink pt-2">
+          <span className={`text-[13px] font-bold ${serif}`}>{t('np_next')}</span>
           <button onClick={() => load(true)} disabled={busy}
-            className="mx-auto mt-3 flex h-10 items-center gap-1.5 rounded-full border border-news-ink/40 px-4 text-[13px] font-semibold text-news-ink/80 active:bg-news-ink/5 disabled:opacity-50">
-            <Icon name="RefreshCw" size={14} className={busy ? 'animate-spin' : ''} />{t('pp_new')}
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-news-ink/40 px-3 text-[12.5px] font-semibold text-news-ink/80 active:bg-news-ink/5 disabled:opacity-50">
+            <Icon name="RefreshCw" size={13} className={busy ? 'animate-spin' : ''} />{t('pp_new')}
           </button>
         </div>
       </motion.article>
@@ -310,6 +241,41 @@ function Ear({ label, value }) {
     <div className="w-[68px] shrink-0 border border-news-ink/60 px-1 py-1 text-center">
       <div className="text-[9.5px] leading-tight text-news-ink/70">{label}</div>
       <div className="num mt-0.5 text-[14px] font-bold leading-none">{value}</div>
+    </div>
+  );
+}
+
+/** Newspaper map: the shop in the middle, one dot per person nearby who searched for the item this week. */
+function DotMap({ dots, item, icon, serif }) {
+  const { t } = useT();
+  // zoom to where the people actually are, with rings at round distances
+  const far = Math.max(400, ...dots.map((d) => Math.hypot(d.x * 0.6, d.y)));
+  const R = far * 1.12;
+  const W = 320, H = 170, cx = W / 2, cy = H / 2, k = (H / 2 - 10) / R;
+  const pts = dots.map((d) => ({ x: cx + Math.max(-R * 1.7, Math.min(R * 1.7, d.x)) * k, y: cy - Math.max(-R, Math.min(R, d.y)) * k }));
+  const step = R > 2200 ? 1000 : R > 1100 ? 500 : 250;
+  const rings = [1, 2, 3, 4].map((i) => i * step).filter((m) => m < R * 1.6);
+  const lbl = (m) => (m >= 1000 ? `${m / 1000} km` : `${m} m`);
+  return (
+    <div className="relative overflow-hidden border border-news-ink/40 bg-[#EFE8D8]">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden>
+        {rings.map((m) => <circle key={m} cx={cx} cy={cy} r={m * k} fill="none" stroke="#1d1a14" strokeOpacity=".22" strokeDasharray="3 3" />)}
+        {rings.filter((m) => cy - m * k > 8).map((m) => <text key={`t${m}`} x={cx} y={cy - m * k - 2} fontSize="8" textAnchor="middle" fill="#1d1a14" fillOpacity=".6">{lbl(m)}</text>)}
+        {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4.2" fill="#B3261E" fillOpacity=".78" stroke="#EFE8D8" strokeWidth="1" />)}
+        <rect x={cx - 7} y={cy - 7} width="14" height="14" fill="#1d1a14" />
+        <path d={`M${cx - 9} ${cy - 7} L${cx} ${cy - 14} L${cx + 9} ${cy - 7} Z`} fill="#1d1a14" />
+      </svg>
+      <div className="absolute left-2 top-2 flex items-center gap-2 bg-[#EFE8D8]/90 pr-2">
+        <ItemIcon icon={icon} id={item.item_id} size={38} className="shrink-0" />
+        <span className="leading-none">
+          <span className="num block text-[30px] font-black">{item.people}</span>
+          <span className={`block text-[11px] font-bold ${serif}`}>{t('np_nh_people')}</span>
+        </span>
+      </div>
+      <div className="absolute bottom-1.5 right-2 flex items-center gap-3 text-[10px] font-semibold text-news-ink/75">
+        <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 bg-news-ink" />{t('np_map_shop')}</span>
+        <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-news-red" />{t('np_map_dot')}</span>
+      </div>
     </div>
   );
 }

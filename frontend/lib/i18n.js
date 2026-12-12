@@ -755,6 +755,8 @@ const D = {
   pp_made: ["{t} ಕ್ಕೆ ತಯಾರಾಗಿದೆ", "Printed at {t}"],
   pp_new: ["ಹೊಸ ಸಂಚಿಕೆ", "Reprint"],
   pp_issue: ["ಸಂಚಿಕೆ {n}", "Issue {n}"],
+  np_map_shop: ["ನಿಮ್ಮ ಅಂಗಡಿ", "Your shop"],
+  np_map_dot: ["ಹುಡುಕಿದವರು", "Someone searched"],
   np_pred: ["ಮುನ್ನೋಟ", "Looking ahead"],
   np_pred_s: ["ಮುಂದೆ ಏನು ತರಿಸಬೇಕು", "What to bring next"],
   np_desc: ["ಹಿನ್ನೋಟ", "Looking back"],
