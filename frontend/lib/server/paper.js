@@ -81,7 +81,7 @@ export async function paperFacts(shop) {
   };
 }
 
-/** Other shops on Setu Santhe within 3 km, nearest first: who is around, what kind, how many things they keep. */
+/** Other shops on Setu Sante within 3 km, nearest first: who is around, what kind, how many things they keep. */
 async function neighbours(shop) {
   if (shop.lat == null) return [];
   const [shops, stock] = await Promise.all([
@@ -140,9 +140,9 @@ Also give English versions of the headlines (plain, short).
 - lead: the single most useful news for the shop today. Prefer missed customer demand nearby (people searched and no shop had it). Headline max 9 words; standfirst one sentence saying what to do.
 - demand / sales / slow / udhaar: one short headline each (max 8 words).
 What the facts mean:
-- area.searches_7d: searches made in the Setu Santhe app by people within 5 km in the last 7 days. area.missed: items people searched for where NO shop nearby had stock (people = not_found + asks; asks = people who pressed "tell me when it comes"). These people did not come to this shop; they found nothing anywhere nearby. If this shop stocks it, the app sends them here.
+- area.searches_7d: searches made in the Setu Sante app by people within 5 km in the last 7 days. area.missed: items people searched for where NO shop nearby had stock (people = not_found + asks; asks = people who pressed "tell me when it comes"). These people did not come to this shop; they found nothing anywhere nearby. If this shop stocks it, the app sends them here.
 - sales.yesterday: this shop's bills yesterday. sales.top: most sold items this week (qty in the item's unit). running_out: items that will finish in days_left days at the current selling speed.
-- shelf: how many items this shop has in stock and what was newly added. neighbours: other shops on Setu Santhe within 3 km (m = metres). season: what the coming weeks usually bring for this kind of shop, with a tip. If there is no missed demand, make the lead about the season tip.
+- shelf: how many items this shop has in stock and what was newly added. neighbours: other shops on Setu Sante within 3 km (m = metres). season: what the coming weeks usually bring for this kind of shop, with a tip. If there is no missed demand, make the lead about the season tip.
 - slow: items with stock but no sale for over 10 days (value = money stuck). expiring: batches expiring in days_left days. udhaar: credit customers owe this shop.
 - bulletin_kn: a news bulletin script to be read aloud in about 60 seconds (110 to 140 words), warm radio-news tone, starting with "ನಮಸ್ಕಾರ" and the shop name, ending with a one-line suggestion for today. Numbers as digits.`,
     parts: [{ text: JSON.stringify(f) }],

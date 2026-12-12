@@ -1,5 +1,5 @@
 'use client';
-// Two-second opening when the app is opened: the Setu Santhe logo is revealed left to right, the way the woman walks
+// Two-second opening when the app is opened: the Setu Sante logo is revealed left to right, the way the woman walks
 // across the bridge to the shop, then the Kannada name and line fade in, and the splash lifts away.
 // Once per browser session, so moving between pages never shows it again.
 import { useEffect, useState } from 'react';
@@ -25,7 +25,7 @@ export function IntroSplash() {
           onClick={() => setOn(false)}>
           <div className="flex w-[78vw] max-w-[360px] flex-col items-center">
             {/* the logo, wiped in from left to right like walking across the bridge */}
-            <motion.img src="/brand/logo.webp" alt="Setu Santhe" draggable={false} className="w-full select-none"
+            <motion.img src="/brand/logo.webp" alt="Setu Sante" draggable={false} className="w-full select-none"
               initial={still ? { opacity: 0 } : { clipPath: 'inset(0 100% 0 0)', y: 8 }}
               animate={still ? { opacity: 1 } : { clipPath: 'inset(0 0% 0 0)', y: 0 }}
               transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }} />

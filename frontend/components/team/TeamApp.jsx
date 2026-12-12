@@ -1,5 +1,5 @@
 'use client';
-// The Setu Santhe team's page: shops asking to join. Call the number, look at the pin and the board photo, then approve.
+// The Setu Sante team's page: shops asking to join. Call the number, look at the pin and the board photo, then approve.
 // Internal, English only. Opened with the team password (SS_TEAM_KEY), kept only for this browser tab.
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -55,7 +55,7 @@ export default function TeamApp() {
     <main className="grid min-h-dvh place-items-center bg-d-bg px-6 text-fg">
       <form onSubmit={login} className="w-full max-w-sm rounded-[28px] bg-d-1 p-7 shadow-e2">
         <img src="/brand/icon-192.png" alt="" className="h-12 w-12 rounded-[14px]" />
-        <h1 className="mt-5 text-[22px] font-bold">Setu Santhe team</h1>
+        <h1 className="mt-5 text-[22px] font-bold">Setu Sante team</h1>
         <p className="mt-1 text-[14px] text-fg-2">Shops asking to join. Team password needed.</p>
         <input type="password" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus placeholder="Team password"
           className="mt-5 h-12 w-full rounded-2xl bg-d-bg px-4 text-[16px] ring-1 ring-black/[.08] focus:outline-none focus:ring-2 focus:ring-pr" />

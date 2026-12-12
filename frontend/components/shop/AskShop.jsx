@@ -1,9 +1,9 @@
 'use client';
 // A phone that runs no shop yet. Three screens:
-//   ShopStart  : open my shop (it is already on Setu Santhe)  |  ask to add my shop
+//   ShopStart  : open my shop (it is already on Setu Sante)  |  ask to add my shop
 //   AskShop    : 1 where (GPS + a pin on the map)  2 the signboard photo (AI reads the name)  3 phone number
 //   AskWaiting : "We'll call you". Checks by itself; once the team approves, the shop opens on this phone.
-// Nobody can make a shop alone: the Setu Santhe team calls the number and looks at the pin and the board first.
+// Nobody can make a shop alone: the Setu Sante team calls the number and looks at the pin and the board first.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';

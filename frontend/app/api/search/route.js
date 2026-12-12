@@ -38,7 +38,7 @@ export const GET = route(async (req) => {
     .filter((r) => r.d < 3000)
     .sort((a, b) => a.d - b.d)[0] || null;
 
-  // Shops of the kind that normally sell this, that have not put their stock on Setu Santhe yet: shown as "stock not confirmed"
+  // Shops of the kind that normally sell this, that have not put their stock on Setu Sante yet: shown as "stock not confirmed"
   const kinds = ITEM_SHOPS[item?.category] || [];
   const have = new Set(shops.map((x) => x.shop_id));
   const likely = shops.length >= 3 ? [] : all

@@ -1,5 +1,5 @@
 'use client';
-// Setu Santhe map engine: custom-themed vector map with 3D buildings, terrain relief, radar search,
+// Setu Sante map engine: custom-themed vector map with 3D buildings, terrain relief, radar search,
 // light pillars at shops that have the item, animated road routes, demand heat + 3D hex columns,
 // live pulses for every search/sale, and arcs that show requests travelling to shops.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';

@@ -4,7 +4,7 @@ import { select, insert, update, rpc, uuidRe } from './db';
 import { sha, addKey, newCode } from './owner';
 import { BadRequest, need } from './http';
 
-// A shop joins by asking. The asking phone keeps a secret ticket; the Setu Santhe team checks the owner (a phone call)
+// A shop joins by asking. The asking phone keeps a secret ticket; the Setu Sante team checks the owner (a phone call)
 // and the place (the pin and the signboard photo), then approves. Approving makes the shop, and the asking phone
 // picks up its owner key the next time it checks, so the shopkeeper never types anything.
 
