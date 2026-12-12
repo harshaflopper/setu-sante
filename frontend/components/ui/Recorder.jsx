@@ -13,8 +13,15 @@ import { Icon, ItemIcon } from './Icon';
  * onType(): "type instead", shown when the mic can't be used.
  * Calls onDone(dataURL).
  */
-export function Recorder({ open, onDone, onCancel, hint, examples = [], autoStop = false, onPick, onType }) {
-  const { t } = useT();
+// the phone's own speech-to-text (Kannada on Chrome Android): live words, and only text goes to the AI (about 1 s;
+// audio to Gemini took ~40 s on many days). Audio recording stays as the fallback.
+const SR = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+
+export function Recorder({ open, onDone, onText, onCancel, hint, examples = [], autoStop = false, onPick, onType }) {
+  const { t, lang } = useT();
+  const srRef = useRef(null);
+  const [said, setSaid] = useState('');
+  const [useAudio, setUseAudio] = useState(false);
   const still = useReducedMotion();
   const recRef = useRef(null);
   const [lvl, setLvl] = useState(0);
@@ -23,8 +30,40 @@ export function Recorder({ open, onDone, onCancel, hint, examples = [], autoStop
   const [heard, setHeard] = useState(false);
   const [done, setDone] = useState(false);
 
+  // speech-to-text path
   useEffect(() => {
-    if (!open) return;
+    if (!open || !SR || !onText || useAudio) return;
+    setErr(''); setSecs(0); setHeard(false); setDone(false); setSaid('');
+    const r = new SR();
+    r.lang = lang === 'en' ? 'en-IN' : 'kn-IN';
+    r.interimResults = true; r.continuous = !autoStop; r.maxAlternatives = 1;
+    let final = '', interim = '', err = null, ended = false;
+    const started = Date.now();
+    const timer = setInterval(() => setSecs(Math.floor((Date.now() - started) / 1000)), 500);
+    r.onresult = (e) => {
+      interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) final += `${x[0].transcript} `; else interim += x[0].transcript; }
+      setSaid(`${final}${interim}`.trim()); setHeard(true); setLvl(0.5);
+    };
+    r.onerror = (e) => { err = e.error; };
+    r.onend = () => {
+      clearInterval(timer);
+      if (ended) return; ended = true; srRef.current = null;
+      const text = `${final}${interim}`.trim();
+      if (text) { setDone(true); onText(text); return; }
+      if (err === 'not-allowed') { setErr(t('mic_denied')); return; }
+      if (err && !['no-speech', 'aborted'].includes(err)) { setUseAudio(true); return; } // speech service failed: record audio instead
+      setErr(t('mic_nothing'));
+    };
+    srRef.current = r;
+    try { r.start(); } catch { setUseAudio(true); }
+    return () => { clearInterval(timer); ended = true; try { r.abort(); } catch {} srRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, useAudio]);
+  useEffect(() => { if (!open) setUseAudio(false); }, [open]);
+
+  useEffect(() => {
+    if (!open || (SR && onText && !useAudio)) return;
     let raf, alive = true, smooth = 0, spokeAt = 0, quietSince = 0, frame = 0;
     const started = Date.now();
     setErr(''); setSecs(0); setHeard(false); setDone(false); setLvl(0);
@@ -46,9 +85,10 @@ export function Recorder({ open, onDone, onCancel, hint, examples = [], autoStop
     }).catch(() => setErr(t('mic_denied')));
     return () => { alive = false; cancelAnimationFrame(raf); recRef.current?.cancel(); recRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, useAudio]);
 
   async function finish() {
+    if (srRef.current) { setDone(true); srRef.current.stop(); return; }
     const r = recRef.current;
     recRef.current = null;
     if (!r) return;
@@ -58,7 +98,7 @@ export function Recorder({ open, onDone, onCancel, hint, examples = [], autoStop
   }
 
   const ring = (k) => (still ? 1 : 1 + Math.min(1, lvl * 1.6) * (0.18 + k * 0.16));
-  const close = () => { recRef.current?.cancel(); recRef.current = null; };
+  const close = () => { recRef.current?.cancel(); recRef.current = null; try { srRef.current?.abort(); } catch {} srRef.current = null; };
 
   return (
     <AnimatePresence>
@@ -77,7 +117,8 @@ export function Recorder({ open, onDone, onCancel, hint, examples = [], autoStop
                 {err || (done ? t('rec_got') : heard ? t('rec_hear') : t('listening'))}
               </motion.div>
             </AnimatePresence>
-            {hint && !err && !examples.length && <div className="mt-2 text-[15px] text-d-bg/60">{hint}</div>}
+            {said && !err ? <div className="mx-auto mt-3 max-w-[320px] text-[20px] font-semibold leading-snug text-d-bg">“{said}”</div>
+              : hint && !err && !examples.length && <div className="mt-2 text-[15px] text-d-bg/60">{hint}</div>}
             {err && <div className="mx-auto mt-2 max-w-[300px] text-[14.5px] leading-relaxed text-d-bg/60">{t('rec_denied_s')}</div>}
           </div>
 

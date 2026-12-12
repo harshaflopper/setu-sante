@@ -7,7 +7,8 @@ import { Icon } from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/lib/i18n';
 import { api, vibrate } from '@/lib/client';
-import { pickImage, record } from '@/lib/media';
+import { pickImage } from '@/lib/media';
+import { HoldMic } from '@/components/ui/HoldMic';
 import { UNIT_KN } from '@/lib/units';
 import { cropPhoto, grabFrame, readSession, startSitting, tickSession, duration, nf, qtyText } from '@/lib/inventory';
 
@@ -27,7 +28,6 @@ export function AddStock({ open, shop, onClose, onSaved }) {
   const [items, setItems] = useState([]);
   const [flash, setFlash] = useState({});
   const [heard, setHeard] = useState('');
-  const [rec, setRec] = useState(null); // {bars}
   const [busy, setBusy] = useState(false);
   const [needQty, setNeedQty] = useState(false);
   const [saved, setSaved] = useState(null);
@@ -37,7 +37,6 @@ export function AddStock({ open, shop, onClose, onSaved }) {
   const [seeErr, setSeeErr] = useState(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const recRef = useRef(null);
 
   // reset on open, start the sitting clock
   useEffect(() => {
@@ -91,36 +90,11 @@ export function AddStock({ open, shop, onClose, onSaved }) {
 
   const setField = (key, f, v) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, [f]: v } : x)));
 
-  // ---- hold to speak
-  async function holdStart(e) {
-    e.preventDefault();
-    if (recRef.current || busy) return;
-    try {
-      const r = await record();
-      recRef.current = { r, at: Date.now() };
-      vibrate(15);
-      const bars = Array(24).fill(0.08);
-      setRec({ bars });
-      const tick = () => {
-        if (!recRef.current) return;
-        bars.push(Math.max(0.08, r.level())); bars.shift();
-        setRec({ bars: [...bars] });
-        if (Date.now() - recRef.current.at > 25000) return holdEnd();
-        requestAnimationFrame(tick);
-      };
-      tick();
-    } catch { toast({ title: t('mic_denied'), tone: 'bad' }); }
-  }
-  async function holdEnd() {
-    const cur = recRef.current;
-    recRef.current = null;
-    setRec(null);
-    if (!cur) return;
-    if (Date.now() - cur.at < 500) { cur.r.cancel(); toast({ title: t('iv_hold'), body: t('iv_hold_s') }); return; }
-    const audio = await cur.r.stop();
+  // ---- tap to speak (stops by itself after a short silence)
+  async function spoke({ audio, text }) {
     setBusy(true);
     try {
-      const out = await api('ai/fill', { method: 'POST', body: { audio, items: items.map(({ key, name, name_kn, unit, qty, price, cost_price, mrp, expiry }) => ({ key, name, name_kn, unit, qty, price, cost_price, mrp, expiry })) } });
+      const out = await api('ai/fill', { method: 'POST', body: { audio, text, items: items.map(({ key, name, name_kn, unit, qty, price, cost_price, mrp, expiry }) => ({ key, name, name_kn, unit, qty, price, cost_price, mrp, expiry })) } });
       setHeard(out.transcript);
       const now = Date.now();
       const fl = {};
@@ -290,18 +264,12 @@ export function AddStock({ open, shop, onClose, onSaved }) {
               {/* speak + save */}
               <div className="border-t border-black/[.06] bg-d-bg px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
                 <div className="mb-2.5 min-h-[22px] px-1 text-[13.5px] leading-snug">
-                  {rec ? <span className="font-semibold text-fg">{t('iv_release')}</span>
-                    : busy ? <span className="flex items-center gap-2 text-fg-3"><span className="h-4 w-4 animate-spin rounded-full border-2 border-fg border-t-transparent" />{t('understanding')}</span>
+                  {busy ? <span className="flex items-center gap-2 text-fg-3"><span className="h-4 w-4 animate-spin rounded-full border-2 border-fg border-t-transparent" />{t('understanding')}</span>
                     : heard ? <span className="text-fg-2"><b className="font-semibold text-fg">{t('iv_heard')}:</b> “{heard}”</span>
                     : <span className="text-fg-3">{t('iv_hold_s')}</span>}
                 </div>
                 <div className="flex gap-2.5">
-                  <button onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={() => recRef.current && holdEnd()} onPointerCancel={holdEnd} onContextMenu={(e) => e.preventDefault()}
-                    className={`relative flex h-16 flex-1 touch-none select-none items-center justify-center gap-2.5 overflow-hidden rounded-2xl transition ${rec ? 'scale-[1.02] bg-pr text-white' : 'bg-d-2 text-fg ring-1 ring-black/[.08]'}`}>
-                    {rec ? (
-                      <span className="flex h-8 items-center gap-[3px]">{rec.bars.map((b, i) => <span key={i} className="w-[3px] rounded-full bg-d-bg" style={{ height: `${Math.round(b * 100)}%` }} />)}</span>
-                    ) : (<><Icon name="Mic" size={22} /><span className="text-[15.5px] font-semibold">{t('iv_hold')}</span></>)}
-                  </button>
+                  <HoldMic busy={busy} onAudio={(audio) => spoke({ audio })} onText={(text) => spoke({ text })} dark={false} className="h-16 flex-1 ring-1 ring-black/[.08]" />
                   <button onClick={save} disabled={busy || !items.length} className="dbtn-white h-16 px-6 text-[16px]">
                     {items.length > 1 ? t('iv_save_n', { n: items.length }) : t('iv_save')}
                   </button>

@@ -174,14 +174,14 @@ ${catalogPrompt(items)}`,
 }
 
 /** Customer: "what is this?" from a photo of an empty packet, or a spoken query. */
-export async function customerFind({ image, audio }) {
+export async function customerFind({ image, audio, text }) {
   const items = await catalog();
   const media = image || audio;
   const out = await geminiJSON({
     system: `A villager is looking for something to buy in nearby shops. ${image ? 'They photographed the item, its empty packet or a broken part.' : 'They said what they need, in Kannada, Hindi, English or a mix.'}
 Find the best catalogue match. If none fits, slug "" and describe the item in 1 to 3 simple English words.
 Catalogue (slug | English | Kannada | aliases | unit):\n${catalogPrompt(items)}`,
-    parts: [mediaPart(media), { text: 'What do they need?' }],
+    parts: media ? [mediaPart(media), { text: 'What do they need?' }] : [{ text: `They said: "${text}". What do they need?` }],
     schema: {
       type: 'object',
       properties: { heard: { type: 'string' }, slug: { type: 'string' }, query: { type: 'string' } },

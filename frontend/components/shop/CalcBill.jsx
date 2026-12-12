@@ -288,10 +288,10 @@ export function CalcBill({ open, shop, onClose, onDone }) {
     try { const r = await api('ai/chit', { method: 'POST', body: { shop_id: shop.id, image: img } }); appendAI(r.lines, r.customer_name); }
     catch (e) { toast({ title: t('error'), body: e.message, tone: 'bad' }); } finally { setReading(false); }
   }
-  async function onVoice(url) {
+  async function onVoice(url, text) {
     setRec(false); setReading(true);
     try {
-      const r = await api('ai/voice', { method: 'POST', body: { shop_id: shop.id, audio: url } });
+      const r = await api('ai/voice', { method: 'POST', body: { shop_id: shop.id, ...(text ? { text } : { audio: url }) } });
       if (r.lines?.length) appendAI(r.lines, r.customer_name);
       else toast({ title: `${t('heard_say')}: “${r.transcript}”`, icon: 'Mic', ms: 3500 });
     } catch (e) { toast({ title: t('error'), body: e.message, tone: 'bad' }); } finally { setReading(false); }
@@ -351,7 +351,7 @@ export function CalcBill({ open, shop, onClose, onDone }) {
   return (
     <div className="fixed inset-0 z-[60] flex justify-center bg-d-3">
       <div className="relative flex h-full w-full max-w-md flex-col bg-d-bg text-fg">
-        <Recorder open={rec} onDone={onVoice} onCancel={() => setRec(false)} hint={t('speak_hint')} />
+        <Recorder open={rec} onDone={onVoice} onText={(text) => onVoice(null, text)} onCancel={() => setRec(false)} hint={t('speak_hint')} />
         {reading && <div className="absolute inset-0 z-20 grid place-items-center bg-d-bg/95"><Thinking steps={[t('understanding'), t('matching'), t('pricing')]} /></div>}
 
         {sale ? (

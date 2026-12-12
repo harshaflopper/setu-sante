@@ -64,13 +64,13 @@ export function BillFlow({ open, mode, shop, onClose, onDone }) {
     } catch (e) { toast({ title: t('error'), body: e.message, tone: 'bad' }); setStep('idle'); onClose(); }
   }
 
-  async function onVoice(url) {
+  async function onVoice(url, text) {
     setRec(false);
     const appending = addVoice;
     setAddVoice(false);
     if (!appending) setStep('reading');
     try {
-      const r = await api('ai/voice', { method: 'POST', body: { shop_id: shop.id, audio: url } });
+      const r = await api('ai/voice', { method: 'POST', body: { shop_id: shop.id, ...(text ? { text } : { audio: url }) } });
       if (appending) { setLines((ls) => [...ls, ...keyed(r.lines)]); toast({ title: `${t('heard_say')}: “${r.transcript}”`, icon: 'Mic', ms: 3000 }); return; }
       setVoice(r);
       if (r.intent === 'bill' && r.lines.length) {
@@ -131,7 +131,7 @@ export function BillFlow({ open, mode, shop, onClose, onDone }) {
   return (
     <div className="fixed inset-0 z-[60] flex justify-center bg-d-3">
       <div className="relative flex h-full w-full max-w-md flex-col bg-d-bg text-fg">
-        <Recorder open={rec} onDone={onVoice} onCancel={() => { setRec(false); if (!addVoice) onClose(); setAddVoice(false); }} hint={t('speak_hint')} />
+        <Recorder open={rec} onDone={onVoice} onText={(text) => onVoice(null, text)} onCancel={() => { setRec(false); if (!addVoice) onClose(); setAddVoice(false); }} hint={t('speak_hint')} />
 
         {step === 'reading' && !image && (
           <div className="absolute inset-0 z-10 grid place-items-center bg-d-bg">

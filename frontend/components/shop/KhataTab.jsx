@@ -30,10 +30,10 @@ export function KhataTab({ shop, version, onChanged }) {
   const owe = useMemo(() => (data?.people || []).filter((p) => p.balance > 0).sort((a, b) => b.balance - a.balance), [data]);
   const rest = useMemo(() => (data?.people || []).filter((p) => !(p.balance > 0)), [data]);
 
-  async function heard(audio) {
+  async function heard({ audio, text }) {
     setBusy(true);
     try {
-      const out = await api('ai/khata', { method: 'POST', body: { shop_id: shop.id, audio } });
+      const out = await api('ai/khata', { method: 'POST', body: { shop_id: shop.id, audio, text } });
       if (!out.actions.length) { toast({ title: t('kh_not_understood'), body: out.transcript || t('kh_say_hint') }); return; }
       setPlan({ ...out, actions: out.actions.map((a, i) => ({ ...a, key: i, chosen: a.customer || null })) });
     } catch (e) { toast({ title: t('error'), body: e.message, tone: 'bad' }); }
@@ -127,7 +127,7 @@ export function KhataTab({ shop, version, onChanged }) {
       <div className="pointer-events-none fixed inset-x-0 bottom-[86px] z-30 mx-auto flex max-w-md flex-col items-center px-4">
         <div className="mb-2 rounded-full bg-white/95 px-3 py-1 text-[12.5px] font-medium text-fg-2 shadow-e1">{t('kh_say_hint')}</div>
         <div className="pointer-events-auto w-[230px]">
-          <HoldMic busy={busy && !plan} onAudio={heard} label={t('kh_hold')} className="h-16 w-full rounded-full text-[16px] shadow-pr" />
+          <HoldMic busy={busy && !plan} onAudio={(audio) => heard({ audio })} onText={(text) => heard({ text })} label={t('kh_hold')} className="h-16 w-full rounded-full text-[16px] shadow-pr" />
         </div>
       </div>
 

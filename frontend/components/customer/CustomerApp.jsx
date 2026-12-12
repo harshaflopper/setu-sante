@@ -194,11 +194,11 @@ export default function CustomerApp() {
   }
 
   // ---------------------------------------------------------------- voice + photo search
-  async function onVoice(url) {
+  async function onVoice(url, text) {
     setRec(false);
     setAi({ kind: 'voice' });
     try {
-      const r = await api('ai/find', { method: 'POST', body: { audio: url } });
+      const r = await api('ai/find', { method: 'POST', body: text ? { text } : { audio: url } });
       setAi(null);
       if (r.heard) toast({ title: `${t('heard')}: “${r.heard}”`, icon: 'Mic', ms: 3000 });
       if (r.item) run({ itemId: r.item.id, label: pick(r.item.name, r.item.name_kn) }); else if (r.query) run({ text: r.query });
@@ -643,7 +643,7 @@ export default function CustomerApp() {
         </Panel>
       )}
 
-      <Recorder open={rec} onDone={onVoice} onCancel={() => setRec(false)} autoStop
+      <Recorder open={rec} onDone={onVoice} onText={(text) => onVoice(null, text)} onCancel={() => setRec(false)} autoStop
         onPick={(e) => { setRec(false); run(e.id ? { itemId: e.id, label: e.label } : { text: e.label }); }}
         onType={() => { setRec(false); setTimeout(() => document.querySelector('input[data-ask]')?.focus(), 250); }}
         examples={QUICK.slice(0, 3).map((c) => ({ slug: c.id, id: c.id, label: pick(c.en, c.kn) }))} />
