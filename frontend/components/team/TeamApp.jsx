@@ -54,7 +54,7 @@ export default function TeamApp() {
   if (!key) return (
     <main className="grid min-h-dvh place-items-center bg-d-bg px-6 text-fg">
       <form onSubmit={login} className="w-full max-w-sm rounded-[28px] bg-d-1 p-7 shadow-e2">
-        <img src="/icon.svg" alt="" className="h-12 w-12 rounded-[14px]" />
+        <img src="/brand/icon-192.png" alt="" className="h-12 w-12 rounded-[14px]" />
         <h1 className="mt-5 text-[22px] font-bold">Setu Sante team</h1>
         <p className="mt-1 text-[14px] text-fg-2">Shops asking to join. Team password needed.</p>
         <input type="password" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus placeholder="Team password"
@@ -69,7 +69,7 @@ export default function TeamApp() {
     <main className="min-h-dvh bg-d-bg text-fg">
       <div className="mx-auto max-w-3xl px-5 pb-16 pt-8">
         <header className="flex items-center gap-3">
-          <img src="/icon.svg" alt="" className="h-11 w-11 rounded-[13px]" />
+          <img src="/brand/icon-192.png" alt="" className="h-11 w-11 rounded-[13px]" />
           <div className="flex-1">
             <h1 className="text-[22px] font-bold leading-tight">Shops asking to join</h1>
             <p className="text-[13.5px] text-fg-3">Call the owner, check the pin and the board, then approve.</p>

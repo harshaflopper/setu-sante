@@ -41,7 +41,7 @@ export function ShopStart({ shops = [], onAsk, onPick }) {
     <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col bg-d-bg px-6 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(48px,env(safe-area-inset-top))] text-fg">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2.5">
-          <img src="/icon-shop.svg" alt="" className="h-10 w-10 rounded-[12px]" />
+          <img src="/brand/icon-192.png" alt="" className="h-10 w-10 rounded-[12px]" />
           <span className="text-[17px] font-bold">{t('app')}</span>
         </span>
         <button onClick={() => setLang(lang === 'kn' ? 'en' : 'kn')} className="grid h-11 min-w-11 place-items-center rounded-full bg-d-1 px-3 text-[13px] font-bold shadow-e1">{lang === 'kn' ? 'EN' : 'ಕ'}</button>

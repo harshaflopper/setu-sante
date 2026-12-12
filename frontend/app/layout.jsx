@@ -2,6 +2,7 @@ import localFont from 'next/font/local';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './globals.css';
 import { Providers } from '@/components/Providers';
+import { IntroSplash } from '@/components/IntroSplash';
 
 // Fonts ship with the app (variable woff2 files from Google Fonts: Inter latin, Noto Sans/Serif Kannada), so a build
 // never depends on reaching Google and a cheap phone loads them from our own domain.
@@ -13,7 +14,7 @@ export const metadata = {
   title: 'Setu Sante · ಸೇತು ಸಂತೆ',
   description: 'A two-way bridge between shopkeepers and customers. Find which nearby shop has it before you travel.',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  icons: { icon: [{ url: '/brand/favicon-32.png', sizes: '32x32' }, { url: '/brand/favicon-64.png', sizes: '64x64' }], apple: '/brand/apple-icon.png' },
   appleWebApp: { capable: true, title: 'Setu Sante', statusBarStyle: 'default' },
 };
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }) {
     <html lang="kn" className={`${inter.variable} ${kn.variable} ${knSerif.variable}`}>
       <body className="font-sans antialiased bg-d-bg text-fg">
         <Providers>{children}</Providers>
+        <IntroSplash />
       </body>
     </html>
   );
