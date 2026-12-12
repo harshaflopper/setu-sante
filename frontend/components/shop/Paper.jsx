@@ -35,48 +35,18 @@ export function Paper({ shop, onAdd }) {
   const serif = kn ? 'font-serifkn' : 'font-[Georgia,serif]';
   const place = pick(f.shop.village || shop.village, f.shop.village_kn || shop.village_kn || f.shop.village || shop.village);
   const day = new Date(f.day + 'T00:00:00');
-  const date = day.toLocaleDateString(kn ? 'kn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const dateline = `${place}, ${day.toLocaleDateString(kn ? 'kn-IN' : 'en-IN', { day: 'numeric', month: 'short' })}:`;
-  const lead = f.area.missed[0];
-  const alsoMissed = f.area.missed.slice(1, 4);
+  const date = kn ? `${KN_DAYS[day.getDay()]}, ${day.getDate()} ${KN_MONTHS[day.getMonth()]} ${day.getFullYear()}`
+    : day.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const dateline = `${place}, ${kn ? `${day.getDate()} ${KN_MONTHS[day.getMonth()]}` : day.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}:`;
+  const notHere = f.area.not_here || [];
+  const wk = f.week;
+  const lead = f.area.missed[0] || (notHere[0] && { ...notHere[0], people: notHere[0].people });
+  const dayName = (d) => { const x = new Date(d + 'T00:00:00'); return kn ? KN_DAYS[x.getDay()] : x.toLocaleDateString('en-IN', { weekday: 'long' }); };
+  const qty = (q, unit) => `${nf(q)} ${kn ? UNIT_KN[unit] || unit : unit}`;
+  const alsoMissed = f.area.missed.length ? f.area.missed.slice(1, 4) : [];
   const y = f.sales.yesterday;
-  const vs = f.sales.avg_per_day && y.total ? Math.round(((y.total - f.sales.avg_per_day) / f.sales.avg_per_day) * 100) : null;
-  const list = (xs) => xs.map(nm).join(', ');
-
-  // news in brief, each a short headline + two or three plain sentences; balanced into two columns
-  const briefs = [];
-  if (y.bills > 0 || f.sales.avg_per_day > 0) {
-    briefs.push({ k: 'sales', h: t('np_b_sales_h', { amt: rupee(y.total) }),
-      body: [t('np_b_sales', { n: y.bills, amt: rupee(y.total) }), vs != null && Math.abs(vs) >= 3 ? t(vs > 0 ? 'np_b_up' : 'np_b_down', { p: Math.abs(vs) }) : null] });
-  }
-  if (f.udhaar.outstanding > 0) {
-    briefs.push({ k: 'udhaar', h: t('np_b_udhaar_h'),
-      body: [t('np_b_udhaar', { n: f.udhaar.people, amt: rupee(f.udhaar.outstanding) }),
-        f.udhaar.top.length ? t('np_b_udhaar_top', { list: f.udhaar.top.map((x) => `${x.name} ${rupee(x.balance)}`).join(', ') }) : null,
-        f.udhaar.collected_7d > 0 ? t('np_b_got', { amt: rupee(f.udhaar.collected_7d) }) : null] });
-  }
-  if (f.shelf?.items > 0) {
-    briefs.push({ k: 'shelf', h: t('np_b_shelf_h', { n: f.shelf.items }),
-      body: [f.shelf.added_7d?.length ? t('np_b_shelf_new', { list: list(f.shelf.added_7d) }) : t('np_b_shelf_s')] });
-  }
-  if (f.sales.top.length) briefs.push({ k: 'top', h: t('np_b_top_h'), body: [t('np_b_top', { list: list(f.sales.top.slice(0, 3)) })] });
-  if (f.running_out.length) {
-    briefs.push({ k: 'ending', h: t('np_b_ending_h'),
-      body: f.running_out.slice(0, 3).map((x) => t(x.days_left < 1 ? 'np_b_ending_today' : 'np_b_ending', { item: nm(x), d: nf(Math.max(1, Math.round(x.days_left))) })) });
-  }
-  if (f.expiring.length) {
-    briefs.push({ k: 'soon', h: t('np_b_soon_h'),
-      body: f.expiring.slice(0, 3).map((x) => t('np_b_soon', { item: nm(x), d: Math.max(0, x.days_left) })) });
-  }
-  if (f.slow.length) {
-    briefs.push({ k: 'slow', h: t('np_b_slow_h'),
-      body: [t('np_b_slow', { amt: rupee(f.slow.reduce((s, x) => s + x.value, 0)), list: list(f.slow.slice(0, 3)) })] });
-  }
-  const cols = [[], []], len = [0, 0];
-  for (const b of briefs) { const c = len[0] <= len[1] ? 0 : 1; cols[c].push(b); len[c] += 40 + b.body.filter(Boolean).join(' ').length; }
 
   const rates = p.rates || [];
-  const wanted = f.area.searched.slice(0, 6);
 
   return (
     <div className="pb-28">
@@ -142,23 +112,43 @@ export function Paper({ shop, onAdd }) {
           )}
         </section>
 
-        {/* news in brief */}
-        {briefs.length > 0 && (
-          <>
-            <SectionHead serif={serif}>{t('np_brief')}</SectionHead>
-            <div className="grid grid-cols-2">
-              {cols.map((c, i) => (
-                <div key={i} className={`space-y-3.5 ${i ? 'border-l border-news-ink/30 pl-3' : 'pr-3'}`}>
-                  {c.map((b) => (
-                    <div key={b.k}>
-                      <h3 className={`text-[15px] font-bold leading-[1.3] ${serif}`}>{b.h}</h3>
-                      <p className={`mt-1 text-[13.5px] leading-[1.5] text-news-ink/90 ${serif}`}>{b.body.filter(Boolean).join(' ')}</p>
-                    </div>
-                  ))}
+        {/* ===== ಮುನ್ನೋಟ: predictive, what to bring next ===== */}
+        <Band serif={serif} title={t('np_pred')} sub={t('np_pred_s')} />
+        {notHere.length > 0 && (
+          <section>
+            <h3 className={`text-[20px] font-black leading-[1.25] ${serif}`}>{t('np_nh_h')}</h3>
+            <div className="mt-2 divide-y divide-news-ink/20 border-y border-news-ink/50">
+              {notHere.slice(0, 6).map((x, i) => (
+                <div key={x.item_id} className="flex items-center gap-2.5 py-2">
+                  <span className="num w-4 shrink-0 text-[13px] font-bold text-news-ink/60">{i + 1}</span>
+                  <ItemIcon icon={p.icons?.[x.item_id]} id={x.item_id} size={34} className="shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-[15.5px] font-bold leading-tight ${serif}`}>{nm(x)}</span>
+                    <span className={`block text-[12px] leading-snug ${x.nowhere ? 'font-bold text-news-red' : 'text-news-ink/70'}`}>{t(x.nowhere ? 'np_nh_nowhere' : 'np_nh_else')}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="num block text-[18px] font-black leading-none">{nf(x.people)}</span>
+                    <span className="block text-[10.5px] text-news-ink/65">{t('np_nh_people')}</span>
+                  </span>
                 </div>
               ))}
             </div>
-          </>
+            <p className={`mt-1.5 text-[12.5px] italic leading-snug text-news-ink/75 ${serif}`}>{t('np_nh_s')}</p>
+          </section>
+        )}
+        {f.running_out.length > 0 && (
+          <section className="mt-5">
+            <h3 className={`text-[18px] font-black leading-tight ${serif}`}>{t('np_end_h')}</h3>
+            <div className="mt-1.5 divide-y divide-news-ink/20 border-y border-news-ink/40">
+              {f.running_out.map((x) => (
+                <div key={x.item_id} className="flex items-baseline gap-2 py-2">
+                  <span className={`min-w-0 flex-1 truncate text-[15px] font-bold ${serif}`}>{nm(x)}</span>
+                  <span className="shrink-0 text-[12.5px] text-news-ink/75">{t('np_end_row', { d: nf(Math.max(1, Math.round(x.days_left))) })}</span>
+                  <span className="shrink-0 bg-news-ink px-1.5 py-0.5 text-[12px] font-bold text-news">{t('np_end_bring', { q: qty(x.bring, x.unit) })}</span>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* the season box, when the lead is about missed demand */}
@@ -168,6 +158,79 @@ export function Paper({ shop, onAdd }) {
             <h3 className={`mt-1 text-[20px] font-black leading-tight ${serif}`}>{t('np_season_h', { s: pick(f.season.en, f.season.kn) })}</h3>
             <p className={`mt-1.5 text-[14.5px] leading-[1.55] ${serif}`}>{pick(f.season.tip_en, f.season.tip_kn)}</p>
           </section>
+        )}
+
+        {/* ===== ಹಿನ್ನೋಟ: descriptive, how the shop did this week ===== */}
+        {wk && (wk.bills > 0 || f.udhaar.outstanding > 0) && (
+          <>
+            <Band serif={serif} title={t('np_desc')} sub={t('np_desc_s')} />
+            {wk.bills > 0 && (
+              <section>
+                <h3 className={`text-[22px] font-black leading-tight ${serif}`}>{t('np_week_h', { amt: rupee(wk.total) })}</h3>
+                <p className={`mt-1 text-[15px] leading-[1.55] ${serif}`}>
+                  <b>{dateline}</b> {t('np_week_s', { n: nf(wk.bills), day: wk.best_day ? dayName(wk.best_day.day) : '', amt: wk.best_day ? rupee(wk.best_day.total) : '' })}{' '}
+                  {t('np_modes', { c: rupee(wk.modes.cash || 0), u: rupee(wk.modes.upi || 0), k: rupee(wk.modes.khata || 0) })}
+                </p>
+              </section>
+            )}
+            {wk.top.length > 0 && (
+              <section className="mt-4 border-[1.5px] border-news-ink">
+                <div className={`bg-news-ink px-2.5 py-1.5 text-[16px] font-bold text-news ${serif}`}>{t('np_top_h')}</div>
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-news-ink/40 text-[11px] text-news-ink/70">
+                      <th className="py-1 pl-2.5 text-left font-semibold">{t('np_t_item')}</th>
+                      <th className="py-1 text-right font-semibold">{t('np_t_qty')}</th>
+                      <th className="py-1 pr-2.5 text-right font-semibold">{t('np_t_amt')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {wk.top.map((x, i) => (
+                      <tr key={x.item_id || x.name} className="border-b border-news-ink/15 last:border-0">
+                        <td className={`py-[7px] pl-2.5 text-[14px] leading-tight ${serif}`}><span className="num mr-1.5 text-news-ink/55">{i + 1}.</span>{nm(x)}</td>
+                        <td className="num py-[7px] text-right text-[13.5px]">{qty(x.qty, x.unit)}</td>
+                        <td className="num py-[7px] pr-2.5 text-right text-[14px] font-bold">{rupee(x.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
+            {(wk.slow.length > 0 || f.expiring.length > 0) && (
+              <div className="mt-4 grid grid-cols-2">
+                <div className="pr-3">
+                  {wk.slow.length > 0 && <>
+                    <h3 className={`text-[16px] font-black leading-tight ${serif}`}>{t('np_slow_h')}</h3>
+                    {wk.slow.map((x) => (
+                      <p key={x.item_id} className={`mt-1.5 text-[13.5px] leading-[1.45] ${serif}`}><b>{nm(x)}</b>: {t('np_slow_row', { s: nf(x.sold), q: qty(x.qty, x.unit) })}</p>
+                    ))}
+                  </>}
+                </div>
+                <div className="border-l border-news-ink/30 pl-3">
+                  {f.expiring.length > 0 && <>
+                    <h3 className={`text-[16px] font-black leading-tight ${serif}`}>{t('np_exp_h')}</h3>
+                    {f.expiring.slice(0, 3).map((x) => (
+                      <p key={x.item_id} className={`mt-1.5 text-[13.5px] leading-[1.45] ${serif}`}><b>{nm(x)}</b>: {t('np_exp_row', { d: nf(Math.max(0, x.days_left)) })}</p>
+                    ))}
+                  </>}
+                </div>
+              </div>
+            )}
+            {f.udhaar.outstanding > 0 && (
+              <section className="mt-5">
+                <h3 className={`text-[18px] font-black leading-tight ${serif}`}>{t('np_udh_h', { amt: rupee(f.udhaar.outstanding) })}</h3>
+                <div className="mt-1.5 divide-y divide-news-ink/20 border-y border-news-ink/40">
+                  {f.udhaar.top.map((x) => (
+                    <div key={x.name} className="flex items-baseline gap-2 py-2">
+                      <span className={`min-w-0 flex-1 truncate text-[15px] font-bold ${serif}`}>{x.name}</span>
+                      {x.promise_on && x.promise_on <= f.day && <span className="shrink-0 text-[11.5px] font-bold text-news-red">{t('np_udh_promise')}</span>}
+                      <span className="num shrink-0 text-[14px] font-bold">{rupee(x.balance)}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
         )}
 
         {/* the shops around: who else is on Setu Sante near you */}
@@ -224,31 +287,6 @@ export function Paper({ shop, onAdd }) {
           </section>
         )}
 
-        {/* Wanted: what people nearby looked for, as classified ads */}
-        {wanted.length > 0 && (
-          <>
-            <SectionHead serif={serif}>{t('np_wanted')}</SectionHead>
-            <p className="-mt-1 mb-2.5 text-center text-[11.5px] text-news-ink/70">{t('np_wanted_s')}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {wanted.map((s) => {
-                const have = s.have > 0, none = !have && s.not_found + s.asks > 0;
-                return (
-                  <div key={s.item_id} className="border border-news-ink/55 px-2 py-2">
-                    <div className="flex items-center gap-1.5">
-                      <ItemIcon icon={p.icons?.[s.item_id]} id={s.item_id} size={30} className="shrink-0" />
-                      <span className={`min-w-0 text-[14px] font-bold leading-tight ${serif}`}>{nm(s)}</span>
-                    </div>
-                    <div className={`mt-1.5 text-[12px] leading-snug text-news-ink/80 ${serif}`}>{t('np_w_people', { n: s.searches + s.asks })}</div>
-                    <div className={`mt-0.5 text-[12px] font-bold leading-snug ${none ? 'text-news-red' : ''}`}>
-                      {have ? t('np_w_have') : none ? t('np_w_none') : t('np_w_else')}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-
         {/* footer */}
         <div className="mt-6 border-t-[3px] border-double border-news-ink pt-2.5 text-center">
           <div className={`text-[15px] font-bold ${serif}`}>{t('np_next')}</div>
@@ -272,6 +310,21 @@ function Ear({ label, value }) {
     <div className="w-[68px] shrink-0 border border-news-ink/60 px-1 py-1 text-center">
       <div className="text-[9.5px] leading-tight text-news-ink/70">{label}</div>
       <div className="num mt-0.5 text-[14px] font-bold leading-none">{value}</div>
+    </div>
+  );
+}
+
+const KN_DAYS = ['ಭಾನುವಾರ', 'ಸೋಮವಾರ', 'ಮಂಗಳವಾರ', 'ಬುಧವಾರ', 'ಗುರುವಾರ', 'ಶುಕ್ರವಾರ', 'ಶನಿವಾರ'];
+const KN_MONTHS = ['ಜನವರಿ', 'ಫೆಬ್ರವರಿ', 'ಮಾರ್ಚ್', 'ಏಪ್ರಿಲ್', 'ಮೇ', 'ಜೂನ್', 'ಜುಲೈ', 'ಆಗಸ್ಟ್', 'ಸೆಪ್ಟೆಂಬರ್', 'ಅಕ್ಟೋಬರ್', 'ನವೆಂಬರ್', 'ಡಿಸೆಂಬರ್'];
+
+/** A section band like the coloured strip over each page section of a Kannada daily. */
+function Band({ title, sub, serif }) {
+  return (
+    <div className="mb-3 mt-7">
+      <div className="flex items-stretch">
+        <span className={`bg-news-red px-2.5 py-1 text-[19px] font-black leading-tight text-white ${serif}`}>{title}</span>
+        <span className={`flex flex-1 items-center border-y-2 border-r-2 border-news-red px-2.5 text-[14px] font-bold text-news-red ${serif}`}>{sub}</span>
+      </div>
     </div>
   );
 }

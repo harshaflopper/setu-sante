@@ -21,6 +21,12 @@ export async function paperFacts(shop) {
     catalog(),
   ]);
   const cat = Object.fromEntries(cats.map((i) => [i.id, i.category]));
+  const byId = Object.fromEntries(cats.map((i) => [i.id, i]));
+  const since = new Date(Date.now() - 7 * 86400e3).toISOString();
+  const [lines, bills7] = await Promise.all([
+    select(`ss_sale_lines?select=item_id,name,qty,unit,amount,ss_sales!inner(shop_id,created_at)&ss_sales.shop_id=eq.${shop.id}&ss_sales.created_at=gte.${since}`).catch(() => []),
+    select(`ss_sales?select=total,payment_mode,created_at&shop_id=eq.${shop.id}&created_at=gte.${since}`).catch(() => []),
+  ]);
   const today = istDay();
   const yday = istDay(new Date(Date.now() - 86400e3));
 
@@ -34,6 +40,10 @@ export async function paperFacts(shop) {
     searches: n(d.searches), not_found: n(d.not_found), asks: n(d.asks), have: n(d.have_qty),
     sells: sellsCategory(shop.category, cat[d.item_id]),
   })).sort((a, b) => b.searches - a.searches);
+  // ---- predictive: searched near you this week, not kept in your shop (whether or not another shop had it)
+  const notHere = searched.filter((s) => s.have <= 0 && s.sells && s.searches + s.asks > 0)
+    .sort((a, b) => (b.searches + b.asks) - (a.searches + a.asks))
+    .map((s) => ({ ...s, people: s.searches + s.asks, nowhere: s.not_found + s.asks > 0 && s.not_found >= s.searches / 2 }));
   const missed = searched.filter((s) => s.have <= 0 && s.sells && s.not_found + s.asks > 0)
     .sort((a, b) => (b.not_found + b.asks) - (a.not_found + a.asks));
 
@@ -43,11 +53,37 @@ export async function paperFacts(shop) {
   const past = days.filter((d) => d.day !== today);
   const avg = past.length ? past.reduce((s, d) => s + d.total, 0) / 7 : 0;
 
+  // ---- descriptive: what this shop sold this week
+  const soldMap = {};
+  for (const l of lines) {
+    const k = l.item_id || l.name;
+    const it = byId[l.item_id] || {};
+    const m = soldMap[k] || (soldMap[k] = { item_id: l.item_id, name: it.name || l.name, name_kn: it.name_kn || l.name, unit: l.unit, qty: 0, amount: 0, bills: 0 });
+    m.qty += n(l.qty); m.amount += n(l.amount); m.bills += 1;
+  }
+  const sold = Object.values(soldMap).sort((x, y) => y.amount - x.amount).map((x) => ({ ...x, amount: Math.round(x.amount) }));
+  const modes = { cash: 0, upi: 0, khata: 0 };
+  const dayTotals = {};
+  for (const b of bills7) { modes[b.payment_mode] = (modes[b.payment_mode] || 0) + n(b.total); const d = istDay(new Date(b.created_at)); dayTotals[d] = (dayTotals[d] || 0) + n(b.total); }
+  const bestDay = Object.entries(dayTotals).sort((x, y) => y[1] - x[1])[0];
+  const week = {
+    total: Math.round(bills7.reduce((t, b) => t + n(b.total), 0)), bills: bills7.length,
+    best_day: bestDay ? { day: bestDay[0], total: Math.round(bestDay[1]) } : null,
+    modes: Object.fromEntries(Object.entries(modes).map(([k, v]) => [k, Math.round(v)])),
+    top: sold.slice(0, 6),
+    // in stock but hardly sold this week: money sitting on the shelf
+    slow: inv.filter((i) => n(i.qty) > 0).map((i) => ({ item_id: i.item_id, name: i.name, name_kn: i.name_kn, unit: i.unit, qty: n(i.qty),
+      sold: soldMap[i.item_id]?.qty || 0, value: Math.round(n(i.qty) * n(i.cost_price ?? i.price)) }))
+      .sort((x, y) => x.sold - y.sold || y.value - x.value)
+      .filter((x) => x.sold <= 3).slice(0, 3),
+  };
+
   const slow = inv.filter((i) => n(i.qty) > 0 && !n(i.per_day) && new Date(i.updated_at) < new Date(Date.now() - 10 * 86400e3))
     .map((i) => ({ item_id: i.item_id, name: i.name, name_kn: i.name_kn, unit: i.unit, qty: n(i.qty), value: Math.round(n(i.qty) * n(i.cost_price ?? i.price)) }))
     .sort((a, b) => b.value - a.value).slice(0, 4);
   const runningOut = inv.filter((i) => n(i.qty) > 0 && i.days_left != null && n(i.days_left) <= 3)
-    .map((i) => ({ item_id: i.item_id, name: i.name, name_kn: i.name_kn, unit: i.unit, qty: n(i.qty), days_left: n(i.days_left) }))
+    .map((i) => ({ item_id: i.item_id, name: i.name, name_kn: i.name_kn, unit: i.unit, qty: n(i.qty), days_left: n(i.days_left),
+      per_day: n(i.per_day), bring: Math.max(1, Math.ceil(n(i.per_day) * 7 - n(i.qty))) }))
     .sort((a, b) => a.days_left - b.days_left).slice(0, 4);
 
   return {
@@ -61,7 +97,9 @@ export async function paperFacts(shop) {
       // only what this kind of shop sells (or already has): a kirana paper should not tell the owner to stock pipes
       searched: searched.filter((x) => x.sells || x.have > 0).slice(0, 8),
       missed: missed.slice(0, 4).map((m) => ({ ...m, people: m.not_found + m.asks })),
+      not_here: notHere.slice(0, 8),
     },
+    week,
     sales: { yesterday: ydayRow, avg_per_day: Math.round(avg), days, top: (sales.top || []).map((t) => ({ ...t, qty: n(t.qty) })) },
     slow, running_out: runningOut,
     expiring: expiring.slice(0, 5).map((e) => ({ item_id: e.item_id, name: e.name, name_kn: e.name_kn, expiry: e.expiry, days_left: n(e.days_left), qty: n(e.qty) })),
@@ -76,7 +114,8 @@ export async function paperFacts(shop) {
     season: season(shop.category, today),
     udhaar: {
       outstanding: n(khata.outstanding), people: n(khata.people), collected_7d: n(khata.collected_7d), given_7d: n(khata.given_7d),
-      top: people.filter((p) => n(p.balance) > 0).slice(0, 3).map((p) => ({ name: p.name, balance: n(p.balance), since: p.last_entry_at })),
+      top: (await select(`ss_customers?select=name,note,balance,promise_on&shop_id=eq.${shop.id}&balance=gt.0&order=balance.desc&limit=4`).catch(() => []))
+        .map((p) => ({ name: p.note ? `${p.name} (${p.note})` : p.name, balance: n(p.balance), promise_on: p.promise_on })),
     },
   };
 }
@@ -143,8 +182,12 @@ What the facts mean:
 - area.searches_7d: searches made in the Setu Sante app by people within 5 km in the last 7 days. area.missed: items people searched for where NO shop nearby had stock (people = not_found + asks; asks = people who pressed "tell me when it comes"). These people did not come to this shop; they found nothing anywhere nearby. If this shop stocks it, the app sends them here.
 - sales.yesterday: this shop's bills yesterday. sales.top: most sold items this week (qty in the item's unit). running_out: items that will finish in days_left days at the current selling speed.
 - shelf: how many items this shop has in stock and what was newly added. neighbours: other shops on Setu Sante within 3 km (m = metres). season: what the coming weeks usually bring for this kind of shop, with a tip. If there is no missed demand, make the lead about the season tip.
+- area.not_here: items people within 5 km searched for this week that THIS shop does not keep (people = searches; nowhere = no shop nearby had it). This is the predictive part: what to start keeping.
+- week: this shop's own week (total rupees, bills, best_day, modes = cash / upi / khata rupees, top = best sellers by rupees, slow = in stock but sold 0 to 3 this week). This is the descriptive part.
+- running_out[].bring: how many to bring for one more week at the current speed.
+- Headlines are statements, never questions. Never use the question mark character.
 - slow: items with stock but no sale for over 10 days (value = money stuck). expiring: batches expiring in days_left days. udhaar: credit customers owe this shop.
-- bulletin_kn: a news bulletin script to be read aloud in about 60 seconds (110 to 140 words), warm radio-news tone, starting with "ನಮಸ್ಕಾರ" and the shop name, ending with a one-line suggestion for today. Numbers as digits.`,
+- bulletin_kn: a news bulletin script to be read aloud in about 60 seconds (110 to 140 words), warm radio-news tone, starting with "ನಮಸ್ಕಾರ" and the shop name. First the predictive news (what people nearby searched for that this shop does not keep, and what will run out soon), then the descriptive news (this week's sales, best sellers, slow items, udhaar), ending with a one-line suggestion for today. Numbers as digits.`,
     parts: [{ text: JSON.stringify(f) }],
     schema: {
       type: 'object',
@@ -166,7 +209,7 @@ What the facts mean:
 // The model sometimes slips a word in another Indian script (seen: a Malayalam "ഇന്ന" inside Kannada). The voice
 // agent would read it wrong, so any word carrying Devanagari..Malayalam letters other than Kannada is dropped.
 const OTHER_SCRIPT = /[\u0900-\u0C7F\u0D00-\u0D7F]/;
-const cleanText = (v) => (typeof v === 'string' ? v.split(/(\s+)/).filter((w) => !OTHER_SCRIPT.test(w)).join('').replace(/\s{2,}/g, ' ').trim() : v);
+const cleanText = (v) => (typeof v === 'string' ? v.split(/(\s+)/).filter((w) => !OTHER_SCRIPT.test(w)).join('').replace(/[?\uFFFD]/g, '').replace(/\s{2,}/g, ' ').trim() : v);
 export const cleanWords = (w) => (w ? Object.fromEntries(Object.entries(w).map(([k, v]) => [k, cleanText(v)])) : w);
 
 /** Plain headlines if the AI is slow or down, so the paper always comes out. */

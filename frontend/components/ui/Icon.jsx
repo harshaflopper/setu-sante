@@ -183,7 +183,7 @@ export function Icon({ name, size = 20, className = '', strokeWidth = 2, weight,
 
 // When an item has no real photo yet, a plain icon that says what kind of thing it is (never a drawn picture).
 const KIND = [
-  [/milk|curd|ghee|oil|water|juice|liquid|sanitizer/, 'Droplets'], [/bulb|tube|led|switch|plug|wire|extension|fan|socket/, 'Zap'],
+  [/milk|curd|ghee|(^|[^c])oil|water|juice|liquid|sanitizer/, 'Droplets'], [/mosquito|coil|agarbatti|candle|match/, 'Flame'], [/bulb|tube|led|switch|plug|wire|extension|fan|socket/, 'Zap'],
   [/pipe|elbow|tap|valve|pvc/, 'Cylinder'], [/tablet|syrup|paracetamol|medicine|ors|bandage|cotton|thermometer/, 'Pill'],
   [/pen|pencil|notebook|book|eraser|geometry|marker/, 'PencilRuler'], [/bread|bun|puff|cake|pastry|biscuit|parle|cookie|rusk/, 'Croissant'],
   [/urea|seed|fertili|dap|pesticide/, 'Sprout'], [/cooker|plate|tumbler|pot|vessel|kadai|bucket|lota|chombu|lamp/, 'CookingPot'],
