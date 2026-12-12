@@ -1,4 +1,4 @@
-// "Stone & Ink": Setu Sante's own map look, painted over OpenFreeMap vector tiles.
+// "Stone & Ink": Setu Santhe's own map look, painted over OpenFreeMap vector tiles.
 // Warm stone land (not white), olive fields and groves, slate-teal lakes with a shoreline, crisp white roads,
 // stronger warm hill relief, quiet ink labels. Place names and landmarks are drawn as HTML labels in Labels.js,
 // because map symbol layers can't shape Kannada text.

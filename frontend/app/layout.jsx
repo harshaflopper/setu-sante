@@ -11,11 +11,11 @@ const knSerif = localFont({ src: './fonts/noto-serif-kannada.woff2', weight: '10
 const kn = localFont({ src: './fonts/noto-sans-kannada.woff2', weight: '100 900', variable: '--font-kn', display: 'swap' });
 
 export const metadata = {
-  title: 'Setu Sante · ಸೇತು ಸಂತೆ',
+  title: 'Setu Santhe · ಸೇತು ಸಂತೆ',
   description: 'A two-way bridge between shopkeepers and customers. Find which nearby shop has it before you travel.',
   manifest: '/manifest.webmanifest',
   icons: { icon: [{ url: '/brand/favicon-32.png', sizes: '32x32' }, { url: '/brand/favicon-64.png', sizes: '64x64' }], apple: '/brand/apple-icon.png' },
-  appleWebApp: { capable: true, title: 'Setu Sante', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Setu Santhe', statusBarStyle: 'default' },
 };
 
 export const viewport = { width: 'device-width', initialScale: 1, maximumScale: 1, viewportFit: 'cover', themeColor: '#C6DEF1' };

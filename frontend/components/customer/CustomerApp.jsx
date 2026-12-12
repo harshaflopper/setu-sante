@@ -686,7 +686,7 @@ function ScanMark({ st }) {
   );
 }
 
-/** Shops of the kind that usually keep this item but have not put their stock on Setu Sante yet. Honest label, still useful. */
+/** Shops of the kind that usually keep this item but have not put their stock on Setu Santhe yet. Honest label, still useful. */
 function Likely({ list, item, onGo }) {
   const { t, pick } = useT();
   return (

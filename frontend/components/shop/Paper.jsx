@@ -170,7 +170,7 @@ export function Paper({ shop, onAdd }) {
           </section>
         )}
 
-        {/* the shops around: who else is on Setu Sante near you */}
+        {/* the shops around: who else is on Setu Santhe near you */}
         {f.neighbours?.length > 0 && (
           <>
             <SectionHead serif={serif}>{t('np_around')}</SectionHead>

@@ -49,7 +49,7 @@ export default async function Pay({ params }) {
         <div className="mt-2 text-[28px] font-semibold">ಬಾಕಿ ಇಲ್ಲ ✓ · Nothing due</div>
       )}
       {shop?.phone && <a href={`tel:${shop.phone}`} className="dbtn-dark mt-3 h-12 w-full text-[15px]">ಅಂಗಡಿಗೆ ಕರೆ ಮಾಡಿ · Call the shop</a>}
-      <div className="mt-10 text-center text-[11.5px] text-fg-3">ಸೇತು ಸಂತೆ · Setu Sante</div>
+      <div className="mt-10 text-center text-[11.5px] text-fg-3">ಸೇತು ಸಂತೆ · Setu Santhe</div>
     </Shell>
   );
 }
